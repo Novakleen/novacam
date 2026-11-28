@@ -19,7 +19,7 @@ Aucun nouvel écran ne doit y écrire.
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
 | 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
 | 1.5 Cadences et modèles de messages (+ compléments 1.4) | v1.31.0 | `supabase/migrations/20261128145605_crm_lot1_cadences.sql` |
-| 1.6 Tableau de bord et alertes (+ retours recette 1.5) | v1.32.0 | `supabase/migrations/20261128170000_crm_lot1_dashboard.sql` (le préfixe changera à l'application) |
+| 1.6 Tableau de bord et alertes (+ retours recette 1.5) | v1.32.0 | `supabase/migrations/20261128151921_crm_lot1_dashboard.sql` (le préfixe changera à l'application) |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
