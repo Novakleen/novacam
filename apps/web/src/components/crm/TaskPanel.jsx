@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, Pencil, Plus, RotateCcw, X } from 'lucide-react';
+import { CalendarClock, Copy, MessageSquareText, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { useCrm } from '@/components/crm/CrmContext';
 import { LinkedSearch } from '@/components/crm/RecordParts';
 import { FormField, ListSelect, TextField } from '@/components/crm/FormBits';
@@ -80,6 +80,34 @@ export const TaskDialog = ({ open, onOpenChange, task = null, links, dealOptions
   );
 };
 
+/** Message préparé d'une tâche de cadence (CA-TAC-11) : texte figé, à copier. Aucun envoi. */
+const TaskMessageDialog = ({ task, onOpenChange }) => {
+  const { toast } = useToast();
+  const text = task ? [task.message_subject && `Objet : ${task.message_subject}`, task.message_body].filter(Boolean).join('\n\n') : '';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: 'Message copié' });
+    } catch {
+      toast({ variant: 'destructive', title: 'Copie impossible', description: 'Sélectionnez le texte et copiez-le.' });
+    }
+  };
+  return (
+    <Dialog open={!!task} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader><DialogTitle>{task?.title}</DialogTitle></DialogHeader>
+        {task?.message_subject && <p className="text-sm"><span className="text-muted-foreground">Objet : </span>{task.message_subject}</p>}
+        <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 font-sans text-sm">{task?.message_body}</pre>
+        <p className="text-xs text-muted-foreground">Texte préparé à la création de la tâche ; il ne change pas si le modèle est modifié ou supprimé. Rien n’est envoyé automatiquement.</p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Fermer</Button>
+          <Button onClick={copy}><Copy className="mr-1 h-4 w-4" />Copier</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 /**
  * Tâches et relances d'une fiche : créer, modifier, reporter, terminer, annuler (CA-TAC-1).
  * `query` = { dealId } ou { contactId, dealIds } ; `links` = rattachement des nouvelles tâches.
@@ -91,6 +119,7 @@ const TaskPanel = ({ query, links, dealOptions = [], title = 'Tâches et relance
   const [showClosed, setShowClosed] = useState(false);
   const [q, setQ] = useState('');
   const [dialog, setDialog] = useState(null);
+  const [message, setMessage] = useState(null);
   const queryKey = JSON.stringify(query);
 
   const load = useCallback(() => {
@@ -154,11 +183,18 @@ const TaskPanel = ({ query, links, dealOptions = [], title = 'Tâches et relance
                   <TableCell className={t.status === 'todo' ? 'font-medium' : 'line-through'}>
                     {t.title}
                     {t.status === 'cancelled' && <Badge variant="outline" className="ml-2">{TASK_STATUS_LABEL.cancelled}</Badge>}
-                    {t.message_body && <span className="block text-xs font-normal text-muted-foreground">Modèle : {t.message_subject || 'message associé'}</span>}
+                    {t.message_body && (
+                      <button type="button" className="mt-0.5 flex items-center gap-1 text-left text-xs font-normal text-primary underline-offset-2 hover:underline" onClick={() => setMessage(t)}>
+                        <MessageSquareText className="h-3 w-3 shrink-0" />{t.message_subject || 'Voir le message préparé'}
+                      </button>
+                    )}
                   </TableCell>
                   <TableCell>{typeLabel(t.type)}</TableCell>
                   <TableCell className={isOverdue(t, today) ? 'font-semibold text-destructive' : ''}>{shortDate(t.due_date)}</TableCell>
-                  <TableCell><Badge variant="secondary">{TASK_ORIGIN_LABEL[t.origin] || t.origin}</Badge></TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{t.origin === 'cadence' && t.cadence ? `cadence ${t.cadence === 'syndic' ? 'Syndic' : 'Standard'}` : TASK_ORIGIN_LABEL[t.origin] || t.origin}</Badge>
+                    {t.is_exit && <Badge variant="outline" className="ml-1">sortie</Badge>}
+                  </TableCell>
                   <TableCell>{crm.profileName(t.owner_id)}</TableCell>
                   <TableCell className="text-right">
                     {t.status === 'todo' ? (
@@ -187,6 +223,7 @@ const TaskPanel = ({ query, links, dealOptions = [], title = 'Tâches et relance
           </Table>
         </div>
       )}
+      <TaskMessageDialog task={message} onOpenChange={(o) => !o && setMessage(null)} />
       <TaskDialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)} task={dialog?.task || null} links={links} dealOptions={dealOptions}
         onSaved={() => {
           load();

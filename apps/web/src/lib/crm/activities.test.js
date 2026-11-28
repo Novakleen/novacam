@@ -43,3 +43,10 @@ test('system event texts', () => {
   assert.equal(systemEventText({ meta: { event: 'stage_change', from: 'nouveau', to: 'perdu' } }), 'Étape : nouveau → perdu');
   assert.match(systemEventText({ meta: { event: 'contact_merged', absorbed_name: 'Lou T' } }), /Lou T/);
 });
+
+test('1.5 : événements de cadence', async () => {
+  const { systemEventText: text } = await import('./activities.js');
+  assert.equal(text({ meta: { event: 'cadence_started', cadence: 'syndic', tasks: 3, number: 'D-2026-0001', exit_date: '2027-01-03' } }), 'Cadence Syndic démarrée (devis D-2026-0001) : 3 tâches · sortie le 03/01/2027');
+  assert.match(text({ meta: { event: 'cadence_started', cadence: 'standard', tasks: 4, ask_meeting: true } }), /date de réunion à demander/);
+  assert.equal(text({ meta: { event: 'cadence_stopped', channel: 'call', cancelled: 2 } }), 'Cadence arrêtée : réponse reçue (Appel) · 2 tâches annulées');
+});

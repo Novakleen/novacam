@@ -182,6 +182,7 @@ const ERRORS = [
   ['crm_quote_extension_invalid', 'Prolongation : nouvelle date plus tardive et motif obligatoires.'],
   ['crm_quote_frozen', 'Devis envoyé : créez une nouvelle version pour le modifier.'],
   ['crm_quote_expired', 'Date de validité dépassée : prolongez la validité d’abord.'],
+  ['crm_quote_vat6_attestation', 'TVA 6 % : cochez « logement de plus de 10 ans, attestation du client reçue » avant l’envoi.'],
   ['crm_quote_send_blocked', 'Envoi bloqué : un élément « À confirmer » ou une information manque.'],
   ['crm_quote_accept_incomplete', 'Acceptation : formule, date, canal et preuve obligatoires.'],
   ['crm_quote_transition', 'Changement de statut du devis impossible.'],

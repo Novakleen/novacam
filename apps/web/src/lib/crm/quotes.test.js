@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   acceptPatch, contentErrors, duplicatePayload, formulaTotals, isIncludedBonus, isTtForbidden, lineFromProduct, lineTotals,
   newQuoteDefaults, nextVersionPayload, productPrice, quoteAmount, renderQuote, substitute, templateErrors, trancheQty,
-  unknownVariables, validateDiscount, BLOCKS, maxFormulas, storedQuoteAmount,
+  unknownVariables, validateDiscount, BLOCKS, maxFormulas, storedQuoteAmount, VAT6_BLOCKER,
 } from './quotes.js';
 
 const tiers = [{ tier: 0, label: 'Bonus', max_pct: 0 }, { tier: 1, label: 'Palier 1', max_pct: 5 }];
@@ -25,9 +26,9 @@ const template = {
     return b;
   }),
 };
-const settings = { payment_delay_days: 7, deposit: { allowed: 'no' }, measure_tolerance_pct: null, discount_tiers: tiers, third_formula: { enabled: false } };
+const settings = { pricing_mode: 'ferme', payment_delay_days: 7, deposit: { allowed: 'no' }, measure_tolerance_pct: null, discount_tiers: tiers, third_formula: { enabled: false } };
 const line = (qty, pu, discount = null) => ({ code: 'SC', labels: t('Nettoyage'), qty, unit_price: pu, discount });
-const quote = (over = {}) => ({ language: 'fr', vat_rate: 6, validity_date: '2027-01-31', variant: 'standard', formulas: [{ name: 'F1', recommended: true, lines: [line(21, 10)] }], ...over });
+const quote = (over = {}) => ({ language: 'fr', vat_rate: 6, vat6_attestation: true, validity_date: '2027-01-31', variant: 'standard', formulas: [{ name: 'F1', recommended: true, lines: [line(21, 10)] }], ...over });
 
 test('CA-DEV-3 tranches', () => {
   assert.equal(trancheQty(420, 20), 21);
@@ -166,4 +167,54 @@ test('CA-TRA-8: montant enregistré = formule recommandée, puis acceptée ; jam
   assert.equal(storedQuoteAmount({ status: 'accepte', accepted_formula: 0, formulas, vat_rate: 6 }), 3);
   const withTt = [{ name: 'F', lines: [{ code: 'SC', qty: 2, unit_price: 1 }, { code: 'X', labels: { fr: 'Abonnement Toit Tranquille' }, qty: 1, unit_price: 1 }] }];
   assert.equal(storedQuoteAmount({ status: 'envoye', formulas: withTt }), 2);
+});
+
+test('CA-DEV-20 : TVA 6 % sans attestation bloque l’envoi, pas à 21 % ni en autoliquidation', () => {
+  const r = (over) => renderQuote({ quote: quote(over), template, settings, deal: {}, today: '2026-11-28' }).blockers;
+  assert.ok(r({ vat6_attestation: false }).includes(VAT6_BLOCKER));
+  assert.ok(!r({ vat6_attestation: true }).includes(VAT6_BLOCKER));
+  assert.ok(!r({ vat_rate: 21, vat6_attestation: false }).includes(VAT6_BLOCKER));
+  assert.ok(!r({ vat_rate: 0, vat6_attestation: false }).includes(VAT6_BLOCKER));
+});
+
+// Modèles réels : version écrite par la migration 1.5 (textes validés par Remy le 28/11).
+const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
+const cadencesSql = fs.readFileSync(new URL(fs.readdirSync(dir).find((f) => f.endsWith('_crm_lot1_cadences.sql')), dir), 'utf8');
+const seeded = Object.fromEntries([...cadencesSql.matchAll(/set blocks = \$seed\$(.*?)\$seed\$::jsonb\s+where variant = '(standard|syndic)'/gs)].map(([, b, v]) => [v, { id: v, variant: v, version: 2, blocks: JSON.parse(b) }]));
+const realSettings = { ...settings, pricing_mode: 'ferme', insurance_policy: '011.901.262.092' };
+const render = (variant, over = {}, set = realSettings, lang = 'fr') => renderQuote({
+  quote: quote({ variant, language: lang, ...over }), template: seeded[variant], settings: set, today: '2026-11-28',
+  deal: { surface_m2: 100, site_street: 'Rue Test', site_number: '1', site_city: 'Namur' }, contact: { first_name: 'Camille' },
+});
+
+test('1.5 : modèles validés envoyables (FR/NL/EN), détail garantie 24 mois et références non imprimés', () => {
+  for (const variant of ['standard', 'syndic']) {
+    for (const lang of ['fr', 'nl', 'en']) {
+      const r = render(variant, { clean_roof_guarantee: true }, realSettings, lang);
+      assert.deepEqual(r.blockers, [], `${variant} ${lang}`);
+      assert.ok(!r.draft);
+    }
+    const text = JSON.stringify(render(variant, { clean_roof_guarantee: true }).blocks);
+    assert.match(text, /Garantie écrite de 24 mois/);
+    assert.doesNotMatch(text, /traitement préventif sans frais/);
+    assert.doesNotMatch(text, /Références clients/);
+    assert.match(text, /nous revenons/);
+    assert.match(text, /AXA Talensia, police n° 011\.901\.262\.092/);
+    assert.match(text, /Facture émise à la validation du résultat\. Paiement à 7 jours\./);
+  }
+  const faq = JSON.stringify(render('syndic').blocks.find((b) => b.key === 'faq'));
+  assert.match(faq, /6 % si l’immeuble est un logement de plus de 10 ans/);
+  assert.match(faq, /présentons le devis au conseil ou en assemblée/);
+  assert.match(faq, /Oui, RC professionnelle AXA Talensia/);
+});
+
+test('1.5 : bloc 14 piloté par pricing_mode, assurance non imprimée sans n° de police', () => {
+  const ferme = render('standard', {}, { ...realSettings, measure_tolerance_pct: 5 }).vars['conditions.paiement'];
+  assert.match(ferme, /Prix ferme sur les m² mesurés\. Un écart de mesure jusqu’à 5 %/);
+  const exec = render('standard', {}, { ...realSettings, pricing_mode: 'execute', measure_tolerance_pct: 5 }).vars['conditions.paiement'];
+  assert.match(exec, /m² réellement traités/);
+  assert.doesNotMatch(exec, /Prix ferme|écart de mesure/);
+  const noPolicy = render('syndic', {}, { ...realSettings, insurance_policy: null });
+  assert.doesNotMatch(JSON.stringify(noPolicy.blocks), /AXA/);
+  assert.deepEqual(noPolicy.blockers, []);
 });

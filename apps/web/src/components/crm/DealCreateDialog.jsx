@@ -11,6 +11,8 @@ import { contactDisplayName } from '@/lib/crm/contacts';
 import { dealEditPatch, dealPayload, suggestDealName, validateDealCreate, validateDealEdit } from '@/lib/crm/deals';
 import { AMOUNT_ORIGIN_LABEL, ROOF_SUPPORTS, crmErrorMessage } from '@/lib/crm/pipeline';
 
+const CADENCE_OPTIONS = [{ value: 'standard', label: 'Standard' }, { value: 'syndic', label: 'Syndic' }];
+
 const ServicesPicker = ({ id, value, options, onChange }) => (
   <div id={id} role="group" aria-label="Services" className="flex flex-wrap gap-1.5 rounded-md border p-2">
     {options.map((o) => {
@@ -162,8 +164,11 @@ const DealCreateDialog = ({ open, onOpenChange, deal = null, company = null, con
             <>
               <TextField id="d-intervention" type="date" label="Date d’intervention" value={form.intervention_date} onChange={set('intervention_date')} />
               {form.segment === 'b2b' && (
-                <TextField id="d-meeting" type="date" label="Réunion du conseil (validité devis syndic)" value={form.meeting_date} onChange={set('meeting_date')} />
+                <TextField id="d-meeting" type="date" label="Réunion du conseil (validité et relances syndic)" value={form.meeting_date} onChange={set('meeting_date')} />
               )}
+              <FormField id="d-cadence" label="Cadence de relance">
+                <ListSelect id="d-cadence" value={form.cadence} options={CADENCE_OPTIONS} onChange={set('cadence')} noneLabel="Automatique" />
+              </FormField>
               <FormField id="d-amount" label="Montant HTVA" error={errors.amount_ht}>
                 {form.amount_editable ? (
                   <Input id="d-amount" inputMode="decimal" value={form.amount_ht ?? ''} onChange={(e) => set('amount_ht')(e.target.value)} placeholder="saisi à la main" />
