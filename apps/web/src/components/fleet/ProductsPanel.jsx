@@ -76,7 +76,7 @@ const ProductsPanel = ({ data, index, onReload }) => {
           const depotPct = tt.total ? (tt.depot / tt.total) * 100 : 0;
           const depotStock = index.depot ? index.stockFor(index.depot, p) : null;
           return (
-            <button
+            <Button variant="plain" size="auto"
               key={p.slug}
               type="button"
               onClick={() => setOpenSlug(p.slug)}
@@ -122,7 +122,7 @@ const ProductsPanel = ({ data, index, onReload }) => {
                   <span>{t('fleet.products.vans')} {fmtL(tt.vans)} L</span>
                 </div>
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -175,7 +175,7 @@ const ProductFields = ({ form, setForm, t }) => (
       <Label>{t('fleet.products.color')}</Label>
       <div className="flex flex-wrap gap-2">
         {PALETTE.map((c) => (
-          <button
+          <Button variant="plain" size="auto"
             key={c}
             type="button"
             onClick={() => setForm((f) => ({ ...f, color: c }))}

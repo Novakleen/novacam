@@ -401,7 +401,7 @@ const AnnotationEditor = ({ imageSrc, initialDocument = null, onSave, onCancel, 
       <div className="bg-[#0b1220] px-3 pt-3 pb-4 space-y-3">
         <div className="flex items-center gap-2 overflow-x-auto">
           {ANNOTATION_COLORS.map((swatch) => (
-            <button
+            <Button variant="plain" size="auto"
               key={swatch}
               type="button"
               aria-label={swatch === '#facc15' ? t('media.annotate.yellow') : swatch}
@@ -415,7 +415,7 @@ const AnnotationEditor = ({ imageSrc, initialDocument = null, onSave, onCancel, 
           ))}
           <span className="mx-1 h-6 w-px bg-white/20" />
           {STROKE_WIDTHS.map((width) => (
-            <button
+            <Button variant="plain" size="auto"
               key={width}
               type="button"
               aria-label={t('media.annotate.width')}
@@ -426,12 +426,12 @@ const AnnotationEditor = ({ imageSrc, initialDocument = null, onSave, onCancel, 
               )}
             >
               <span className="rounded-full bg-current" style={{ width: width + 2, height: width + 2 }} />
-            </button>
+            </Button>
           ))}
         </div>
         <div className="flex gap-1 overflow-x-auto pb-1">
           {TOOLS.map(({ id, icon: Icon }) => (
-            <button
+            <Button variant="plain" size="auto"
               key={id}
               type="button"
               data-testid={`tool-${id}`}
@@ -446,17 +446,17 @@ const AnnotationEditor = ({ imageSrc, initialDocument = null, onSave, onCancel, 
             >
               <Icon className={cn('h-4 w-4 mb-0.5', id === 'arrow' && 'rotate-180')} />
               {toolLabel[id]}
-            </button>
+            </Button>
           ))}
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             className="flex flex-col items-center justify-center min-w-[64px] h-14 rounded-xl bg-white/10 text-[10px]"
             onClick={() => setHistory((current) => rotateDocument(current, 90))}
           >
             <RotateCw className="h-4 w-4 mb-0.5" />
             {t('media.annotate.rotate')}
-          </button>
-          <button
+          </Button>
+          <Button variant="plain" size="auto"
             type="button"
             className="flex flex-col items-center justify-center min-w-[64px] h-14 rounded-xl bg-white/10 text-[10px]"
             onClick={() => {
@@ -468,7 +468,7 @@ const AnnotationEditor = ({ imageSrc, initialDocument = null, onSave, onCancel, 
           >
             <Trash2 className="h-4 w-4 mb-0.5" />
             {t('media.annotate.clear')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

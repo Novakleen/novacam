@@ -182,7 +182,7 @@ const ArticleDialog = ({ value, usage, articles, contents, lang, onClose, onDone
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-1.5">
               {ARTICLE_KINDS.map((k) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={k}
                   type="button"
                   disabled={inUse && form.kind !== k}
@@ -191,7 +191,7 @@ const ArticleDialog = ({ value, usage, articles, contents, lang, onClose, onDone
                   style={form.kind === k ? { backgroundColor: NAVY } : undefined}
                 >
                   {t(`fleet.kinds.${k}`)}
-                </button>
+                </Button>
               ))}
             </div>
             {inUse && <p className="text-xs text-gray-500">{t('fleet.articles.kindLockedHint')}</p>}
@@ -206,9 +206,9 @@ const ArticleDialog = ({ value, usage, articles, contents, lang, onClose, onDone
             {value.id && inUse && <p className="text-xs text-gray-500">{t('fleet.articles.renameHint')}</p>}
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(NODE_ICONS).map(([key, Icon]) => (
-                <button key={key} type="button" onClick={() => set('icon', form.icon === key ? '' : key)} className={cn('h-10 w-10 rounded-xl border flex items-center justify-center', form.icon === key ? 'border-transparent' : 'border-gray-200 dark:border-gray-700')} style={form.icon === key ? { backgroundColor: NAVY, color: YELLOW } : undefined} aria-label={key}>
+                <Button variant="plain" size="auto" key={key} type="button" onClick={() => set('icon', form.icon === key ? '' : key)} className={cn('h-10 w-10 rounded-xl border flex items-center justify-center', form.icon === key ? 'border-transparent' : 'border-gray-200 dark:border-gray-700')} style={form.icon === key ? { backgroundColor: NAVY, color: YELLOW } : undefined} aria-label={key}>
                   <Icon className="h-4 w-4" />
-                </button>
+                </Button>
               ))}
             </div>
             {form.kind === 'caisse' && (
@@ -243,14 +243,14 @@ const ArticleDialog = ({ value, usage, articles, contents, lang, onClose, onDone
                       onChange={(e) => setLine(i, { quantity: e.target.value })}
                       aria-label={t('fleet.node.qty')}
                     />
-                    <button
+                    <Button variant="plain" size="auto"
                       type="button"
                       onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
                       className="h-10 w-10 shrink-0 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500 dark:border-gray-700"
                       aria-label={t('common.delete')}
                     >
                       <X className="h-4 w-4" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
                 <Button

@@ -229,18 +229,18 @@ const PortfolioPage = () => {
            </div>
            
            <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-lg shrink-0">
-              <button 
+              <Button variant="plain" size="auto" 
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${viewMode === 'edit' ? 'bg-white shadow text-blue-600' : 'text-gray-500 hover:text-gray-900'}`}
                 onClick={() => setViewMode('edit')}
               >
                 Manager
-              </button>
-              <button 
+              </Button>
+              <Button variant="plain" size="auto" 
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${viewMode === 'preview' ? 'bg-white shadow text-blue-600' : 'text-gray-500 hover:text-gray-900'}`}
                 onClick={() => setViewMode('preview')}
               >
                 Preview
-              </button>
+              </Button>
            </div>
         </div>
 

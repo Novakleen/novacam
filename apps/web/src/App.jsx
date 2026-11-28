@@ -39,6 +39,7 @@ import TresoDashboardPage from '@/pages/TresoDashboardPage';
 import TresoEcheancesPage from '@/pages/TresoEcheancesPage';
 import TresoParametresPage from '@/pages/TresoParametresPage';
 import { TREASURY_ROLES } from '@/lib/roles';
+import { Button } from '@/components/ui/button';
 const devRoutes = import.meta.env.DEV
   ? [
       { path: '/dev/photo-preview', Page: React.lazy(() => import('@/pages/PhotoPreviewPage')) },
@@ -70,12 +71,12 @@ const PrivateRoute = ({ children }) => {
       <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
         <div className="text-red-500 mb-4 text-xl">Connection Error</div>
         <p className="mb-4">Unable to verify authentication status.</p>
-        <button 
+        <Button variant="plain" size="auto" 
           onClick={() => window.location.reload()}
           className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -169,12 +170,12 @@ const RoleRoute = ({ children, allowedRoles }) => {
       <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
         <div className="text-red-500 mb-4 text-xl">Connection Error</div>
         <p className="mb-4">Unable to verify authentication status.</p>
-        <button 
+        <Button variant="plain" size="auto" 
           onClick={() => window.location.reload()}
           className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }

@@ -137,14 +137,14 @@ const HubSpotTaskPicker = ({
           disabled={disabled}
           onChange={(e) => onChange?.(e.target.value)}
         />
-        <button
+        <Button variant="plain" size="auto"
           type="button"
           className="text-xs text-primary hover:underline"
           onClick={() => setCustomMode(false)}
           disabled={disabled}
         >
           Revenir à la liste HubSpot
-        </button>
+        </Button>
       </div>
     );
   }

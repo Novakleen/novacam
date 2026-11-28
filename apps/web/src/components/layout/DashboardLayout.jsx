@@ -357,12 +357,12 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
               className="md:hidden fixed top-0 left-0 bottom-0 w-[280px] z-[51] shadow-2xl bg-background"
             >
               <SidebarContent />
-              <button 
+              <Button variant="plain" size="auto" 
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="absolute top-4 right-[-48px] bg-white dark:bg-gray-800 p-2.5 rounded-full shadow-lg text-gray-600 dark:text-gray-300"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </motion.div>
           </>
         )}

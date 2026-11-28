@@ -106,14 +106,14 @@ const ChangePasswordDialog = ({ user, onPasswordChanged, trigger }) => {
                 placeholder="••••••••"
                 autoComplete="new-password"
               />
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
+              </Button>
             </div>
             <p className="text-xs text-gray-500">Min. 6 characters.</p>
           </div>

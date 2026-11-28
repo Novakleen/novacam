@@ -214,13 +214,13 @@ const CompanyCamProjectPicker = ({
             {error && !busy && (
               <div className="px-3 py-2 text-xs text-destructive border-b flex items-center justify-between gap-2">
                 <span className="truncate">{error}</span>
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   className="underline shrink-0"
                   onClick={() => loadRecent({ force: true })}
                 >
                   Réessayer
-                </button>
+                </Button>
               </div>
             )}
             <CommandEmpty>

@@ -688,7 +688,7 @@ const DashboardPage = ({ preview = null }) => {
           <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
             <div className="inline-flex items-center gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
               {sourceTabs.map((tab) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={tab.value}
                   type="button"
                   onClick={() => setSourceFilter(tab.value)}
@@ -700,7 +700,7 @@ const DashboardPage = ({ preview = null }) => {
                   )}
                 >
                   {tab.label}
-                </button>
+                </Button>
               ))}
             </div>
 
@@ -715,7 +715,7 @@ const DashboardPage = ({ preview = null }) => {
                   <FilterX className="mr-1 h-3 w-3" /> {t('dashboard.resetFilters')}
                 </Button>
               )}
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => setWithMargin((on) => !on)}
                 aria-pressed={withMargin}
@@ -727,9 +727,9 @@ const DashboardPage = ({ preview = null }) => {
                 )}
               >
                 {t('dashboard.withMargin')}
-              </button>
+              </Button>
               {mainViewTab === 'active' && availableTags.map((tag) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={tag.id}
                   type="button"
                   onClick={() => handleTagToggle(tag.name)}
@@ -741,7 +741,7 @@ const DashboardPage = ({ preview = null }) => {
                   )}
                 >
                   {tag.name}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

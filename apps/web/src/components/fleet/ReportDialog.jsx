@@ -74,7 +74,7 @@ const ReportDialog = ({ open, onOpenChange, node, lang, onDone }) => {
         <div className="space-y-4">
           <div className="grid gap-2">
             {SEVERITIES.map((s) => (
-              <button
+              <Button variant="plain" size="auto"
                 key={s}
                 type="button"
                 onClick={() => setSeverity(s)}
@@ -89,7 +89,7 @@ const ReportDialog = ({ open, onOpenChange, node, lang, onDone }) => {
                   <span className="block font-black">{t(`fleet.cond.${s}`)}</span>
                   <span className="block text-xs opacity-80">{t(`fleet.report.hint.${s}`)}</span>
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -127,14 +127,14 @@ const ReportDialog = ({ open, onOpenChange, node, lang, onDone }) => {
             {files.map((f, i) => (
               <span key={i} className="relative">
                 <img src={URL.createObjectURL(f)} alt="" className="h-11 w-11 rounded-xl object-cover" />
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-gray-900 text-white flex items-center justify-center"
                   onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
                   aria-label="remove"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </Button>
               </span>
             ))}
           </div>

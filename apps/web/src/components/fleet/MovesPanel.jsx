@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { MOVE_TYPES, productName } from '@/lib/fleet/api';
 import { NAVY, ProductDot } from './FleetUI';
 import MovesTimeline, { MOVE_ICON } from './MovesTimeline';
+import { Button } from '@/components/ui/button';
 
 const PERIODS = [
   ['7', 7],
@@ -13,7 +14,7 @@ const PERIODS = [
 ];
 
 const Chip = ({ active, onClick, children }) => (
-  <button
+  <Button variant="plain" size="auto"
     type="button"
     onClick={onClick}
     className={cn(
@@ -23,7 +24,7 @@ const Chip = ({ active, onClick, children }) => (
     style={active ? { backgroundColor: NAVY } : undefined}
   >
     {children}
-  </button>
+  </Button>
 );
 
 const Row = ({ label, children }) => (

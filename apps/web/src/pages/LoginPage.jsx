@@ -86,7 +86,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4 relative">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4 relative">
       <div className="absolute top-4 right-4 z-10">
         <LanguageSwitcher />
       </div>
@@ -102,29 +102,29 @@ const LoginPage = () => {
         className="w-full max-w-md"
       >
         <div className="text-center mb-6">
-           <div className="mx-auto w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30 mb-4">
-              <Monitor className="h-6 w-6 text-white" />
+           <div className="mx-auto w-12 h-12 bg-primary rounded-md flex items-center justify-center shadow-lg shadow-primary/30 mb-4">
+              <Monitor className="h-6 w-6 text-primary-foreground" />
            </div>
-           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Novakleen</h1>
+           <h1 className="text-3xl font-bold text-foreground">Novakleen</h1>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-100 dark:border-gray-700">
+        <div className="bg-card text-card-foreground rounded-2xl shadow-xl p-8 border border-border">
           <div className="text-center mb-8">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+            <h2 className="text-xl font-semibold text-foreground mb-2">
               {t('login.welcome')}
             </h2>
-            <p className="text-gray-500 dark:text-gray-400 text-sm">
+            <p className="text-muted-foreground text-sm">
               {t('login.subtitle')}
             </p>
           </div>
 
           <form onSubmit={handleEmailLogin} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-gray-700 dark:text-gray-300">
+              <Label htmlFor="email" className="text-foreground">
                 {t('login.email')}
               </Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5" />
                 <Input
                   id="email"
                   type="email"
@@ -139,19 +139,19 @@ const LoginPage = () => {
 
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <Label htmlFor="password" className="text-gray-700 dark:text-gray-300">
+                <Label htmlFor="password" className="text-foreground">
                   {t('login.password')}
                 </Label>
                 <a
                   href="#"
                   onClick={handleForgotPassword}
-                  className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs text-primary hover:underline"
                 >
                   {t('login.forgotPassword')}
                 </a>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5" />
                 <Input
                   id="password"
                   type="password"
@@ -171,7 +171,7 @@ const LoginPage = () => {
             >
               {loading ? (
                 <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground mr-2"></div>
                   {t('login.signingIn')}
                 </div>
               ) : (
@@ -186,10 +186,10 @@ const LoginPage = () => {
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+                <div className="w-full border-t border-border"></div>
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white dark:bg-gray-800 text-gray-500">
+                <span className="px-2 bg-card text-muted-foreground">
                   {t('login.orContinueWith')}
                 </span>
               </div>
@@ -225,11 +225,11 @@ const LoginPage = () => {
         </div>
 
         <div className="mt-8 text-center px-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400 bg-white/50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700 flex items-start gap-3 text-left">
-            <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+          <p className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-xl border border-border flex items-start gap-3 text-left">
+            <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <span>
               {t('login.noAccount')} <br/>
-              <span className="font-medium text-gray-700 dark:text-gray-300">{t('login.inviteHint')}</span>
+              <span className="font-medium text-foreground">{t('login.inviteHint')}</span>
             </span>
           </p>
         </div>

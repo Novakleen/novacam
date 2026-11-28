@@ -358,7 +358,7 @@ const QuoteLineItemPicker = ({
                       </span>
                     ) : null}
                   </span>
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
                     onClick={() => removePoste(poste.hubspot_line_item_id)}
@@ -366,30 +366,30 @@ const QuoteLineItemPicker = ({
                     aria-label={`Retirer ${name}`}
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             );
           })}
           {selectedPostes.length > 1 && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className="text-[11px] text-primary hover:underline px-1"
               onClick={clearAll}
               disabled={disabled}
             >
               Tout retirer
-            </button>
+            </Button>
           )}
           {selectedPostes.length === 1 && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className="text-[11px] text-primary hover:underline px-1"
               onClick={clearAll}
               disabled={disabled}
             >
               Retirer le poste
-            </button>
+            </Button>
           )}
         </div>
       )}

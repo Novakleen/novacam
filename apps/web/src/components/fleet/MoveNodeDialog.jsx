@@ -101,7 +101,7 @@ const MoveNodeDialog = ({ open, onOpenChange, node, tree, roots, lang, onDone })
           {!locked && options.map(({ node: n, depth, allowed }) => {
             const current = n.id === node.parent_id;
             return (
-              <button
+              <Button variant="plain" size="auto"
                 key={n.id}
                 type="button"
                 disabled={current || !allowed}
@@ -115,7 +115,7 @@ const MoveNodeDialog = ({ open, onOpenChange, node, tree, roots, lang, onDone })
                 <NodeIcon node={n} className="h-8 w-8" />
                 <span className="font-semibold truncate">{nodeName(n, lang)}</span>
                 {current && <span className="ml-auto text-xs">{t('fleet.moveNode.here')}</span>}
-              </button>
+              </Button>
             );
           })}
         </div>

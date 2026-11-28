@@ -48,7 +48,7 @@ const PhotoReviewGallery = ({
             <div className="aspect-square bg-gray-100 dark:bg-gray-950 relative">
               <img src={photo.objectUrl} alt="" className="w-full h-full object-cover" />
               <div className="absolute top-2 right-2 flex gap-2">
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => onAnnotate(index)}
                   disabled={uploading}
@@ -56,8 +56,8 @@ const PhotoReviewGallery = ({
                   aria-label={t('media.capture.annotate')}
                 >
                   <PenLine className="h-4 w-4" />
-                </button>
-                <button
+                </Button>
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => onDelete(index)}
                   disabled={uploading}
@@ -65,7 +65,7 @@ const PhotoReviewGallery = ({
                   aria-label={t('media.viewerDelete')}
                 >
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
             </div>
             <div className="p-3">

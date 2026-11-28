@@ -174,7 +174,7 @@ const BeforeAfterCaptureMode = ({
         {overlayImage && (
           <div className="mx-auto w-full max-w-xs space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 data-testid="overlay-ghost"
                 onClick={() => setOverlayMode('ghost')}
@@ -184,8 +184,8 @@ const BeforeAfterCaptureMode = ({
                 )}
               >
                 {t('media.beforeAfter.ghost')}
-              </button>
-              <button
+              </Button>
+              <Button variant="plain" size="auto"
                 type="button"
                 data-testid="overlay-edges"
                 onClick={() => setOverlayMode('edge')}
@@ -195,7 +195,7 @@ const BeforeAfterCaptureMode = ({
                 )}
               >
                 {t('media.beforeAfter.edges')}
-              </button>
+              </Button>
             </div>
             <div className="flex justify-between text-xs text-gray-400">
               <span>{t('media.beforeAfter.overlayHidden')}</span>
@@ -214,7 +214,7 @@ const BeforeAfterCaptureMode = ({
 
         <div className="mx-auto flex w-full max-w-sm items-center justify-between">
           <div className="h-12 w-12" />
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             data-testid="shutter"
             onClick={handleCapture}
@@ -222,7 +222,7 @@ const BeforeAfterCaptureMode = ({
             aria-label={t('media.beforeAfter.capture')}
           >
             <div className="h-16 w-16 rounded-full bg-white" />
-          </button>
+          </Button>
           <Button
             variant="ghost"
             size="icon"

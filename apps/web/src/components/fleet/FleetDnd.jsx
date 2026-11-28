@@ -10,6 +10,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { CARGO_ORIGIN, VAN_YELLOW } from './VanSvg';
+import { Button } from '@/components/ui/button';
 
 /**
  * Drag & drop glue (@dnd-kit/core). Draggable ids: `node:<id>`, droppable ids: `drop:<id>`,
@@ -97,7 +98,7 @@ export const DragHandle = ({ nodeId, disabled, className, children, label }) => 
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `node:row:${nodeId}`, data: { nodeId }, disabled });
   if (disabled) return null;
   return (
-    <button
+    <Button variant="plain" size="auto"
       type="button"
       ref={setNodeRef}
       {...listeners}
@@ -107,6 +108,6 @@ export const DragHandle = ({ nodeId, disabled, className, children, label }) => 
       style={{ touchAction: 'none', opacity: isDragging ? 0.4 : 1 }}
     >
       {children}
-    </button>
+    </Button>
   );
 };

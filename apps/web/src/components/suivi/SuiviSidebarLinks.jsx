@@ -8,6 +8,7 @@ import {
   fetchHubSpotContactLatestDealSurface,
   formatHubSpotTypeOfServiceShort,
 } from '@/lib/hubspotService';
+import { Button } from '@/components/ui/button';
 
 function applyProjectFilter(query, projectId, companycamProjectId) {
   if (projectId && companycamProjectId) {
@@ -270,7 +271,7 @@ const SuiviSidebarLinks = ({
 
   return (
     <div className="space-y-0.5">
-      <button type="button" onClick={onOpenSuivi} className={ROW_BTN}>
+      <Button variant="plain" size="auto" type="button" onClick={onOpenSuivi} className={ROW_BTN}>
         <span className="h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center text-emerald-600 shrink-0">
           <Clock className="h-4 w-4" />
         </span>
@@ -287,9 +288,9 @@ const SuiviSidebarLinks = ({
             <p className="text-xs text-gray-400">{hoursSubtitle}</p>
           ) : null}
         </div>
-      </button>
+      </Button>
 
-      <button type="button" onClick={onOpenSuivi} className={ROW_BTN}>
+      <Button variant="plain" size="auto" type="button" onClick={onOpenSuivi} className={ROW_BTN}>
         <span className="h-8 w-8 rounded-lg bg-sky-50 dark:bg-sky-950/40 flex items-center justify-center text-sky-600 shrink-0">
           <Droplets className="h-4 w-4" />
         </span>
@@ -301,9 +302,9 @@ const SuiviSidebarLinks = ({
             {sprayMetric}
           </p>
         </div>
-      </button>
+      </Button>
 
-      <button type="button" onClick={onOpenSuivi} className={ROW_BTN}>
+      <Button variant="plain" size="auto" type="button" onClick={onOpenSuivi} className={ROW_BTN}>
         <span className="h-8 w-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center text-amber-600 shrink-0">
           <Wallet className="h-4 w-4" />
         </span>
@@ -317,7 +318,7 @@ const SuiviSidebarLinks = ({
             </p>
           </div>
         </div>
-      </button>
+      </Button>
 
       <div className={ROW_BTN.replace('hover:bg-gray-50 dark:hover:bg-gray-800/60', '') + ' cursor-default'}>
         <span className="h-8 w-8 rounded-lg bg-violet-50 dark:bg-violet-950/40 flex items-center justify-center text-violet-600 shrink-0">

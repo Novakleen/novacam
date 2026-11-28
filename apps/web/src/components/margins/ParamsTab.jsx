@@ -345,7 +345,7 @@ const ParamsTab = ({ params, prices, onReload }) => {
                     className="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 px-3 py-1 text-sm"
                   >
                     {name}
-                    <button
+                    <Button variant="plain" size="auto"
                       type="button"
                       onClick={() =>
                         set(
@@ -357,7 +357,7 @@ const ParamsTab = ({ params, prices, onReload }) => {
                       aria-label={`Retirer ${name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   </span>
                 ))}
               </div>

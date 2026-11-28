@@ -414,13 +414,13 @@ const CacAdsPanel = () => {
                           )}
                         </span>
                         {hs != null && (
-                          <button
+                          <Button variant="plain" size="auto"
                             type="button"
                             className="underline hover:no-underline text-primary"
                             onClick={() => handleUseHubspot(monthKey)}
                           >
                             {t('margins.cacUseHubspot')}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
