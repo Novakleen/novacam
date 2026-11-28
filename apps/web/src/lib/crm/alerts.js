@@ -65,3 +65,12 @@ export function expiringQuotes(quotes, days = 7, today) {
 
 /** Report d'une tâche : +n jours à partir d'aujourd'hui ou de l'échéance si elle est future. */
 export const postponeDate = (task, today, days = 1) => addDays(task.due_date > today ? task.due_date : today, days);
+
+
+/** Transactions dont last_real_contact_at doit avancer pour cette activité (CA-TAC-9 / CA-ACT-6). */
+export function dealsTouchedByRealContact(deals, activity, family = () => 'open') {
+  if (!['note_contact', 'call', 'email', 'sms', 'whatsapp'].includes(activity.kind)) return [];
+  if (activity.deal_id) return deals.filter((d) => d.id === activity.deal_id);
+  if (activity.contact_id) return deals.filter((d) => d.contact_id === activity.contact_id && family(d.stage) === 'open');
+  return [];
+}
