@@ -1,11 +1,11 @@
 // Bump version + releasedMonth/releasedLabel on each production release.
 export const APP_VERSION = {
-  version: '1.24.2',
-  releasedMonth: '2026-10',
+  version: '1.25.0',
+  releasedMonth: '2026-11',
   releasedLabel: {
-    fr: 'octobre 2026',
-    nl: 'oktober 2026',
-    en: 'October 2026',
+    fr: 'novembre 2026',
+    nl: 'november 2026',
+    en: 'November 2026',
   },
 };
 
