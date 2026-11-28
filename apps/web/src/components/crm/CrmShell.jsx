@@ -100,6 +100,7 @@ const CrmShell = ({ title, breadcrumb, actions, children }) => {
           <nav className="flex flex-wrap gap-1" aria-label="CRM">
             <NavLink to={path('/contacts')} className={tabClass}>Contacts</NavLink>
             <NavLink to={path('/entreprises')} className={tabClass}>Entreprises</NavLink>
+            <NavLink to={path('/transactions')} className={tabClass}>Transactions</NavLink>
             {isAdmin && <NavLink to={path('/parametres')} className={tabClass}>Paramètres</NavLink>}
           </nav>
           <div className="ml-auto w-full max-w-sm"><GlobalSearch /></div>

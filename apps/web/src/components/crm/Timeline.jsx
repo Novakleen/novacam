@@ -124,7 +124,7 @@ const ActivityItem = ({ activity, onChanged }) => {
           </div>
         </div>
       ) : (
-        <p className="mt-1 whitespace-pre-wrap">{system ? systemEventText(activity, (s) => crm.label('stage', s)) : activity.body}</p>
+        <p className="mt-1 whitespace-pre-wrap">{system ? systemEventText(activity, (s) => crm.label('stage', s), (s) => crm.label('loss_reason', s)) : activity.body}</p>
       )}
     </li>
   );

@@ -223,7 +223,7 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
         {isAdminOrManager && (
           <SidebarItem
             icon={BookUser} label={t('nav.crm')} path="/crm/contacts"
-            isActive={location.pathname.startsWith('/crm/contacts') || location.pathname.startsWith('/crm/entreprises')}
+            isActive={['/crm/contacts', '/crm/entreprises', '/crm/transactions'].some((p) => location.pathname.startsWith(p))}
             onClick={() => navigate('/crm/contacts')}
             badgeNew={t('common.new')} badgeSoon={t('common.soon')}
           />

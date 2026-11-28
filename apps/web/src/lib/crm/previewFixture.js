@@ -40,6 +40,16 @@ const contact = (id, first, last, extra) => ({
   archived_at: null, merged_into: null, hubspot_id: null, created_at: daysAgo(40), ...extra,
 });
 
+const deal = (id, name, contactId, stage, extra = {}) => {
+  const { created = 10, contact: lastContact, ...rest } = extra;
+  return {
+    id, name, contact_id: contactId, company_id: null, owner_id: 'p1', stage, pipeline: 'prospects', prestation_type: 'toiture', source: 'paid_social',
+    segment: 'particulier', services: [], site_country: 'BE', site_city: 'Bruxelles', amount_ht: null, amount_origin: null, is_test: false,
+    loss_reason: null, loss_class: null, loss_comment: null, loss_unconfirmed: false, reopen_date: null, wake_date: null, intervention_date: null,
+    created_at: daysAgo(created), last_real_contact_at: lastContact === undefined ? null : daysAgo(lastContact), ...rest,
+  };
+};
+
 /** Données fictives des aperçus /dev/crm/* (écrans 01 à 04). */
 export const PREVIEW_CRM_RECORDS = {
   userId: 'p1',
@@ -66,18 +76,33 @@ export const PREVIEW_CRM_RECORDS = {
     { contact_id: 'c3', company_id: 'e1', role: 'président du conseil' },
     { contact_id: 'c5', company_id: 'e2', role: 'gérant' },
   ],
+  settings: PREVIEW_CRM_SETTINGS.settings,
   deals: [
-    { id: 'd1', name: 'Résidence Démo – Av. Exemple 5 – 420 m²', contact_id: 'c2', company_id: 'e1', owner_id: 'p1', stage: 'decision', amount_ht: 3800, created_at: daysAgo(12) },
-    { id: 'd2', name: 'Résidence Fictive – Rue Test 8 – 300 m²', contact_id: 'c2', company_id: 'e1', owner_id: 'p1', stage: 'planifie', amount_ht: 2700, created_at: daysAgo(30) },
-    { id: 'd3', name: 'Immeuble Modèle – Rue Test 10', contact_id: 'c3', company_id: 'e1', owner_id: 'p1', stage: 'perdu', loss_reason: 'prix', amount_ht: 4100, created_at: daysAgo(50) },
-    { id: 'd4', name: 'Rue de l’Exemple 12 – 180 m² – Toiture', contact_id: 'c1', owner_id: 'p1', stage: 'devis_envoye', amount_ht: 2200, created_at: daysAgo(5) },
+    deal('d1', 'Résidence Démo – Av. Exemple 5 – 420 m²', 'c2', 'decision', { company_id: 'e1', amount_ht: 3800, amount_origin: 'recommended', segment: 'b2b', created: 12, contact: 3 }),
+    deal('d2', 'Résidence Fictive – Rue Test 8 – 300 m²', 'c2', 'planifie', { company_id: 'e1', amount_ht: 2700, amount_origin: 'accepted', segment: 'b2b', intervention_date: dayIso(12), created: 30, contact: 2 }),
+    deal('d3', 'Immeuble Modèle – Rue Test 10', 'c3', 'perdu', { company_id: 'e1', loss_reason: 'prix', loss_class: 'KEEP', amount_ht: 4100, amount_origin: 'recommended', segment: 'b2b', created: 50, closed_at: daysAgo(20) }),
+    deal('d4', 'Rue de l’Exemple 12 – 180 m² – Toiture', 'c1', 'devis_envoye', { amount_ht: 2200, amount_origin: 'recommended', services: ['SC', 'SPRE'], surface_m2: 180, roof_support: 'Tuiles',
+      site_street: 'Rue de l’Exemple', site_number: '12', site_postal_code: '1000', site_city: 'Bruxelles', created: 5, contact: 3 }),
+    deal('d5', 'Rue Test 3 – Toiture', 'c4', 'nouveau', { created: 2, contact: 1 }),
+    deal('d6', 'Av. du Test 4', 'c5', 'devis_envoye', { amount_ht: 2340, amount_origin: 'recommended', created: 25, contact: 18 }),
+    deal('d7', 'Rue Démo 7 – Façade', 'c3', 'devis_envoye', { prestation_type: 'facade', amount_ht: 980, amount_origin: 'recommended', created: 9, contact: 4, owner_id: 'p2' }),
+    deal('d8', 'Av. Modèle 6 – PV', 'c4', 'realise', { prestation_type: 'panneaux_solaires', amount_ht: 1500, amount_origin: 'accepted', created: 60 }),
+    deal('d9', 'Rue Fictive 1', 'c1', 'facture', { amount_ht: 1900, amount_origin: 'accepted', created: 90 }),
+    deal('d10', 'Chemin Exemple 2', 'c4', 'signe', { amount_ht: 3330, amount_origin: 'accepted', created: 40 }),
+    deal('d11', 'Amsterdam – Teststraat 9', 'c5', 'decision', { site_country: 'NL', site_city: 'Amsterdam', amount_ht: 5100, amount_origin: 'manual', created: 20, contact: 15, owner_id: 'p3' }),
+    deal('d12', 'Rue Plus Tard 3', 'c1', 'parque', { wake_date: dayIso(60), created: 70 }),
   ],
   quotes: [
-    { id: 'q1', number: 'D-2026-0007', title: 'Toiture 180 m²', deal_id: 'd4', contact_id: 'c1', status: 'envoye', amount_ht: 2200, sent_at: daysAgo(3) },
-    { id: 'q2', number: 'D-2026-0004', title: 'Façade Résidence Démo', deal_id: 'd1', contact_id: 'c2', company_id: 'e1', status: 'envoye', amount_ht: 3800, sent_at: daysAgo(9) },
+    { id: 'q1', number: 'D-2026-0007', title: 'Toit propre – Rue de l’Exemple 12', deal_id: 'd4', contact_id: 'c1', status: 'envoye', amount_ht: 2200, sent_at: daysAgo(3), validity_date: dayIso(87), formulas: [{}, {}] },
+    { id: 'q2', number: 'D-2026-0004', title: 'Façade Résidence Démo', deal_id: 'd1', contact_id: 'c2', company_id: 'e1', status: 'envoye', amount_ht: 3800, sent_at: daysAgo(9), validity_date: dayIso(60), formulas: [{}, {}] },
+    { id: 'q3', number: 'D-2026-0002', title: 'Av. du Test 4', deal_id: 'd6', contact_id: 'c5', status: 'envoye', amount_ht: 2340, sent_at: daysAgo(20), validity_date: dayIso(70), formulas: [{}] },
+    { id: 'q4', number: 'D-2026-0006', title: 'Toit propre – v1', deal_id: 'd4', contact_id: 'c1', status: 'remplace', amount_ht: 2400, sent_at: null, formulas: [{}, {}] },
   ],
   tasks: [
-    { id: 't1', title: 'Relance J+3 — e-mail', due_date: dayIso(0), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo' },
+    { id: 't1', title: 'Relance J+3', type: 'email', due_date: dayIso(0), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo', origin: 'cadence', is_exit: false },
+    { id: 't2', title: 'Relance J+8', type: 'call', due_date: dayIso(5), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo', origin: 'cadence', is_exit: false },
+    { id: 't3', title: 'Message de sortie J+14', type: 'email', due_date: dayIso(11), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo', origin: 'cadence', is_exit: true },
+    { id: 't4', title: 'Envoyer les photos avant/après', type: 'email', due_date: dayIso(-2), contact_id: 'c2', deal_id: 'd2', owner_id: 'p1', status: 'todo', origin: 'manual', is_exit: false },
   ],
   activities: [
     { id: 'a1', kind: 'note_contact', body: 'Toit en tuiles, citerne d’eau de pluie à débrancher.', contact_id: 'c1', author_id: 'p1', occurred_at: daysAgo(4, 14), pinned: true, meta: {} },

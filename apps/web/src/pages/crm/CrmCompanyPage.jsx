@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, Pencil, Plus, X } from 'lucide-react';
 import CompanyFormDialog from '@/components/crm/CompanyFormDialog';
 import CrmShell from '@/components/crm/CrmShell';
@@ -27,6 +27,7 @@ const Kpi = ({ value, label }) => (
 const CrmCompanyPage = () => {
   const { id } = useParams();
   const crm = useCrm();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [company, setCompany] = useState(undefined);
   const [links, setLinks] = useState([]);
@@ -159,7 +160,7 @@ const CrmCompanyPage = () => {
       </div>
 
       <CompanyFormDialog open={dialog === 'edit'} onOpenChange={(o) => setDialog(o ? 'edit' : null)} company={company} onSaved={load} />
-      <DealCreateDialog open={dialog === 'deal'} onOpenChange={(o) => setDialog(o ? 'deal' : null)} company={company} contacts={contacts} onCreated={load} />
+      <DealCreateDialog open={dialog === 'deal'} onOpenChange={(o) => setDialog(o ? 'deal' : null)} company={company} contacts={contacts} onCreated={(d) => navigate(crm.path(`/transactions/${d.id}`))} />
       <PickRecordDialog open={dialog === 'link'} onOpenChange={(o) => setDialog(o ? 'link' : null)} title="Lier un contact"
         search={searchContacts} excludeIds={linkedIds} withRole confirmLabel="Lier"
         describe={(c) => ({ title: contactDisplayName(c), subtitle: [c.email, formatPhone(c.phone)].filter(Boolean).join(' · ') })}

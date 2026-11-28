@@ -5,8 +5,11 @@
 import { supabase } from '@/lib/customSupabaseClient';
 import { findContactDuplicates, isPhoneQuery, matchContact, phoneNeedle, searchTerms } from './contacts.js';
 import { findCompanyDuplicates, matchCompany } from './companies.js';
+import { settingsFromRows } from './settings.js';
 
 export const LIST_LIMIT = 500;
+export const DEAL_LIMIT = 2000;
+const DEAL_SELECT = '*, contact:crm_contacts(id, first_name, last_name, email, phone, language), company:crm_companies(id, name)';
 
 function unwrap({ data, error }) {
   if (error) throw error;
@@ -125,9 +128,10 @@ export function createSupabaseRecords() {
       await logSystem({ event: 'company_unlinked', company_name: company.name }, { contact_id: contactId, company_id: company.id });
     },
 
-    async listActivities({ contactId, companyId, contactIds = [] }) {
+    async listActivities({ dealId, contactId, companyId, contactIds = [] }) {
       let query = db.from('crm_activities').select('*');
-      if (contactId) query = query.eq('contact_id', contactId);
+      if (dealId) query = query.eq('deal_id', dealId);
+      else if (contactId) query = query.eq('contact_id', contactId);
       else if (companyId) {
         const ids = contactIds.length ? `,contact_id.in.(${contactIds.join(',')})` : '';
         query = query.or(`company_id.eq.${companyId}${ids}`);
@@ -155,6 +159,28 @@ export function createSupabaseRecords() {
       return { deals, quotes, tasks };
     },
     createDeal: async (payload) => unwrap(await db.from('crm_deals').insert(payload).select().single()),
+
+    async companyStats() {
+      const [links, deals] = await Promise.all([
+        db.from('crm_contact_companies').select('contact_id, company_id').limit(10000).then(unwrap),
+        db.from('crm_deals').select('contact_id, company_id, stage, amount_ht, is_test').limit(10000).then(unwrap),
+      ]);
+      return { links, deals };
+    },
+    getSettings: async () => settingsFromRows(unwrap(await db.from('crm_settings').select('key, value'))),
+    listDeals: async () => unwrap(await db.from('crm_deals').select(DEAL_SELECT).order('created_at', { ascending: false }).limit(DEAL_LIMIT)),
+    getDeal: async (id) => unwrap(await db.from('crm_deals').select(DEAL_SELECT).eq('id', id).maybeSingle()),
+    updateDeal: async (id, patch) => unwrap(await db.from('crm_deals').update(patch).eq('id', id).select(DEAL_SELECT).single()),
+    dealQuotes: async (dealId) => unwrap(await db.from('crm_quotes').select('*').eq('deal_id', dealId).order('created_at', { ascending: false })),
+    acceptQuote: async (id, fields) => unwrap(await db.from('crm_quotes').update({ ...fields, status: 'accepte' }).eq('id', id).select().single()),
+    async listTasks({ dealId, contactId, dealIds = [] }) {
+      let query = db.from('crm_tasks').select('*');
+      if (dealId) query = query.eq('deal_id', dealId);
+      else query = query.or([`contact_id.eq.${contactId}`, ...(dealIds.length ? [`deal_id.in.(${dealIds.join(',')})`] : [])].join(','));
+      return unwrap(await query.order('due_date').limit(500));
+    },
+    createTask: async (payload) => unwrap(await db.from('crm_tasks').insert(payload).select().single()),
+    updateTask: async (id, patch) => unwrap(await db.from('crm_tasks').update(patch).eq('id', id).select().single()),
 
     listViews: async (object) => unwrap(await db.from('crm_saved_views').select('*').eq('object', object).order('name')),
     saveView: async (view) => unwrap(await db.from('crm_saved_views').insert(view).select().single()),
@@ -204,6 +230,52 @@ export function createMemoryRecords(seed) {
     return { ...row };
   };
   const logSystem = (meta, links) => insert('activities', { kind: 'system', origin: 'system', meta, author_id: userId, occurred_at: nowIso(), pinned: false, ...links });
+  const withLinks = (d) => ({
+    ...d,
+    contact: t.contacts.find((c) => c.id === d.contact_id) || null,
+    company: t.companies.find((c) => c.id === d.company_id) || null,
+  });
+  const fail = (code) => {
+    throw new Error(code);
+  };
+  // Mêmes règles que crm_deals_guard / crm_deals_after_change (aperçu dev).
+  const applyDealUpdate = (id, patch) => {
+    const old = { ...t.deals.find((x) => x.id === id) };
+    const next = { ...old, ...patch };
+    if (!next.owner_id || !next.contact_id || !next.prestation_type || !next.source) fail('crm_deals_required');
+    if (next.stage === 'parque' && !next.wake_date) fail('crm_deals_parked_wake');
+    if (next.stage === 'perdu') {
+      const reason = t.lists.find((r) => r.list === 'loss_reason' && r.code === next.loss_reason);
+      if (!reason) fail('crm_loss_reason_unknown');
+      if (reason.meta?.requires === 'reopen_date' && !next.reopen_date) fail('crm_loss_requires_reopen_date');
+      if (['comment', 'competitor'].includes(reason.meta?.requires) && !String(next.loss_comment || '').trim()) fail('crm_loss_requires_comment');
+      next.loss_class = reason.meta?.class || 'KEEP';
+    }
+    const quotes = t.quotes.filter((q) => q.deal_id === id);
+    const moved = next.stage !== old.stage;
+    if (moved && next.stage === 'devis_envoye' && !['perdu', 'parque'].includes(old.stage)
+      && !quotes.some((q) => ['envoye', 'accepte', 'expire'].includes(q.status))) fail('crm_stage_requires_sent_quote');
+    if (moved && next.stage === 'signe' && !quotes.some((q) => q.status === 'accepte')) fail('crm_stage_requires_accepted_quote');
+    const row = update('deals', id, { ...patch, loss_class: next.loss_class ?? patch.loss_class ?? old.loss_class ?? null, ...(moved ? { stage_changed_at: nowIso() } : {}) });
+    const links = { deal_id: id, contact_id: row.contact_id };
+    const addTask = (task) => insert('tasks', { status: 'todo', priority: 'normal', is_exit: false, owner_id: row.owner_id, ...links, ...task });
+    if (moved) logSystem({ event: 'stage_change', from: old.stage, to: row.stage, loss_reason: row.loss_reason }, links);
+    if (moved && ['perdu', 'parque'].includes(row.stage)) {
+      for (const task of t.tasks) if (task.deal_id === id && task.origin === 'cadence' && task.status === 'todo') task.status = 'cancelled';
+    }
+    if (row.stage === 'perdu' && row.reopen_date && (old.stage !== 'perdu' || old.reopen_date !== row.reopen_date)) {
+      addTask({ title: `Réexamen – ${row.name}`, type: 'call', due_date: row.reopen_date, origin: 'review' });
+    }
+    if (old.stage === 'perdu' && row.stage !== 'perdu') {
+      logSystem({ event: 'reopened', to: row.stage, old_loss_reason: old.loss_reason, old_loss_class: old.loss_class, old_loss_comment: old.loss_comment }, links);
+    } else if (old.stage === 'perdu' && row.stage === 'perdu' && (old.loss_reason !== row.loss_reason || old.loss_unconfirmed !== row.loss_unconfirmed)) {
+      logSystem({ event: 'loss_updated', loss_reason: row.loss_reason, loss_class: row.loss_class, loss_unconfirmed: row.loss_unconfirmed, old_loss_reason: old.loss_reason }, links);
+    }
+    if (moved && row.stage === 'realise' && !t.tasks.some((x) => x.deal_id === id && x.title.startsWith('Proposer Toit Tranquille') && x.status !== 'cancelled')) {
+      addTask({ title: `Proposer Toit Tranquille – ${row.name}`, type: 'email', due_date: nowIso().slice(0, 10), origin: 'alert' });
+    }
+    return row;
+  };
   return {
     currentUserId: async () => userId,
     getLists: async () => t.lists,
@@ -257,7 +329,7 @@ export function createMemoryRecords(seed) {
       t.links = t.links.filter((l) => !(l.contact_id === contactId && l.company_id === company.id));
       logSystem({ event: 'company_unlinked', company_name: company.name }, { contact_id: contactId, company_id: company.id });
     },
-    listActivities: async ({ contactId, companyId, contactIds = [] }) => t.activities.filter((a) => (contactId
+    listActivities: async ({ dealId, contactId, companyId, contactIds = [] }) => t.activities.filter((a) => (dealId ? a.deal_id === dealId : contactId
       ? a.contact_id === contactId
       : a.company_id === companyId || contactIds.includes(a.contact_id))),
     addActivity: async (payload) => insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...payload }),
@@ -280,6 +352,24 @@ export function createMemoryRecords(seed) {
       };
     },
     createDeal: async (payload) => insert('deals', { ...payload, amount_ht: null }),
+    companyStats: async () => ({ links: t.links, deals: t.deals }),
+    getSettings: async () => ({ ...(seed.settings || {}) }),
+    listDeals: async () => t.deals.map(withLinks),
+    getDeal: async (id) => {
+      const d = t.deals.find((x) => x.id === id);
+      return d ? withLinks(d) : null;
+    },
+    updateDeal: async (id, patch) => withLinks(applyDealUpdate(id, patch)),
+    dealQuotes: async (dealId) => t.quotes.filter((q) => q.deal_id === dealId),
+    async acceptQuote(id, fields) {
+      const q = update('quotes', id, { ...fields, status: 'accepte' });
+      const d = t.deals.find((x) => x.id === q.deal_id);
+      if (d && q.amount_ht !== null && q.amount_ht !== undefined) Object.assign(d, { amount_ht: q.amount_ht, amount_origin: 'accepted' });
+      return q;
+    },
+    listTasks: async ({ dealId, contactId, dealIds = [] }) => t.tasks.filter((x) => (dealId ? x.deal_id === dealId : x.contact_id === contactId || dealIds.includes(x.deal_id))),
+    createTask: async (payload) => insert('tasks', { status: 'todo', origin: 'manual', priority: 'normal', is_exit: false, ...payload }),
+    updateTask: async (id, patch) => update('tasks', id, patch),
     listViews: async (object) => t.views.filter((v) => v.object === object && (v.owner_id === userId || v.shared)),
     saveView: async (view) => insert('views', { owner_id: userId, ...view }),
     async deleteView(id) {

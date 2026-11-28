@@ -4,10 +4,10 @@ import { dealPayload, signedTotal, suggestDealName, validateDealCreate } from '.
 
 test('CA-ENT-5 / CA-TRA-1: deal creation requires contact, owner, type, source and an address or town', () => {
   const errors = validateDealCreate(dealPayload({}));
-  for (const key of ['contact_id', 'owner_id', 'prestation_type', 'source', 'site', 'name']) assert.ok(errors[key], key);
+  for (const key of ['contact_id', 'owner_id', 'prestation_type', 'source', 'segment', 'site', 'name']) assert.ok(errors[key], key);
   const ok = dealPayload({
     name: 'Rue Test 1 – 120 m² – Toiture', contact_id: 'c', company_id: 'co', owner_id: 'u',
-    prestation_type: 'toiture', source: 'direct', site_city: 'Wavre', surface_m2: '120',
+    prestation_type: 'toiture', source: 'direct', segment: 'particulier', site_city: 'Wavre', surface_m2: '120',
   });
   assert.deepEqual(validateDealCreate(ok), {});
   assert.equal(ok.stage, 'nouveau');

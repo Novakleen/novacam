@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, GitMerge, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, GitMerge, ListTodo, Pencil, Plus, Trash2, X } from 'lucide-react';
 import ContactFormDialog from '@/components/crm/ContactFormDialog';
 import CrmShell from '@/components/crm/CrmShell';
 import { useCrm } from '@/components/crm/CrmContext';
 import DealCreateDialog from '@/components/crm/DealCreateDialog';
 import PickRecordDialog from '@/components/crm/PickRecordDialog';
-import { DealsTable, InfoCard, InfoRow, QuotesTable, TasksList } from '@/components/crm/RecordParts';
+import { DealsTable, InfoCard, InfoRow, QuotesTable } from '@/components/crm/RecordParts';
+import TaskPanel, { TaskDialog } from '@/components/crm/TaskPanel';
 import Timeline from '@/components/crm/Timeline';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,8 @@ const CrmContactPage = () => {
   const [companies, setCompanies] = useState([]);
   const [activities, setActivities] = useState([]);
   const [related, setRelated] = useState({ deals: [], quotes: [], tasks: [] });
+  const [tasks, setTasks] = useState([]);
+  const [tasksKey, setTasksKey] = useState(0);
   const [dialog, setDialog] = useState(null);
 
   const load = useCallback(async () => {
@@ -37,10 +40,13 @@ const CrmContactPage = () => {
         crm.records.listActivities({ contactId: id }),
         crm.records.related({ contactIds: [id] }),
       ]);
+      const ts = await crm.records.listTasks({ contactId: id, dealIds: rel.deals.map((d) => d.id) });
       setContact(c);
       setCompanies(links.filter((l) => l.company));
       setActivities(acts);
       setRelated(rel);
+      setTasks(ts.filter((t) => t.status === 'todo').sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))));
+      setTasksKey((k) => k + 1);
     } catch (error) {
       console.error(error);
       setContact(null);
@@ -83,7 +89,8 @@ const CrmContactPage = () => {
   }
 
   const name = contactDisplayName(contact);
-  const nextTask = related.tasks[0];
+  const nextTask = tasks[0];
+  const dealOptions = related.deals.map((d) => ({ value: d.id, label: d.name }));
   const address = [[contact.street, contact.street_number].filter(Boolean).join(' '), [contact.postal_code, contact.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
   const remove = () => {
@@ -127,6 +134,7 @@ const CrmContactPage = () => {
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
+                <Button variant="outline" size="sm" onClick={() => setDialog('task')}><ListTodo className="mr-1.5 h-4 w-4" />Tâche</Button>
                 <Button size="sm" onClick={() => setDialog('deal')}><Plus className="mr-1.5 h-4 w-4" />Transaction</Button>
               </div>
             </CardContent>
@@ -137,14 +145,17 @@ const CrmContactPage = () => {
               <TabsTrigger value="activity">Activité</TabsTrigger>
               <TabsTrigger value="deals">Transactions ({related.deals.length})</TabsTrigger>
               <TabsTrigger value="quotes">Devis ({related.quotes.length})</TabsTrigger>
-              <TabsTrigger value="tasks">Tâches ({related.tasks.length})</TabsTrigger>
+              <TabsTrigger value="tasks">Tâches ({tasks.length})</TabsTrigger>
             </TabsList>
             <TabsContent value="activity">
               <Timeline activities={activities} links={{ contact_id: contact.id }} onChanged={load} />
             </TabsContent>
             <TabsContent value="deals"><DealsTable deals={related.deals} /></TabsContent>
             <TabsContent value="quotes"><QuotesTable quotes={related.quotes} /></TabsContent>
-            <TabsContent value="tasks"><TasksList tasks={related.tasks} /></TabsContent>
+            <TabsContent value="tasks">
+              <TaskPanel query={{ contactId: contact.id, dealIds: related.deals.map((d) => d.id) }} links={{ contact_id: contact.id }}
+                dealOptions={dealOptions} refreshKey={tasksKey} onChanged={load} />
+            </TabsContent>
           </Tabs>
         </div>
 
@@ -181,8 +192,10 @@ const CrmContactPage = () => {
       </div>
 
       <ContactFormDialog open={dialog === 'edit'} onOpenChange={(o) => setDialog(o ? 'edit' : null)} contact={contact} onSaved={load} />
+      <TaskDialog open={dialog === 'task'} onOpenChange={(o) => setDialog(o ? 'task' : null)} links={{ contact_id: contact.id }}
+        dealOptions={dealOptions} onSaved={load} />
       <DealCreateDialog open={dialog === 'deal'} onOpenChange={(o) => setDialog(o ? 'deal' : null)} contacts={[contact]}
-        company={companies[0]?.company || null} defaultContactId={contact.id} onCreated={load} />
+        company={companies[0]?.company || null} defaultContactId={contact.id} onCreated={(d) => navigate(crm.path(`/transactions/${d.id}`))} />
       <PickRecordDialog open={dialog === 'link'} onOpenChange={(o) => setDialog(o ? 'link' : null)} title="Lier une entreprise"
         search={searchCompanies} excludeIds={linkedIds} withRole confirmLabel="Lier"
         describe={(c) => ({ title: c.name, subtitle: [formatVat(c.vat_number), c.city].filter(Boolean).join(' · ') })}

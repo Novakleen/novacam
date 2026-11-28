@@ -40,3 +40,19 @@ test('matchCompany searches name, city and VAT with or without dots', () => {
   assert.ok(!matchCompany(c, { q: 'liège' }));
   assert.ok(!matchCompany({ ...c, archived_at: 'x' }, {}));
 });
+
+test('companies list: contact count, deal count, signed € (company or linked contact, no double count)', async () => {
+  const { companyAggregates } = await import('./companies.js');
+  const family = (s) => (s === 'signe' ? 'won' : 'open');
+  const agg = companyAggregates(
+    [{ contact_id: 'c1', company_id: 'e1' }, { contact_id: 'c2', company_id: 'e1' }],
+    [
+      { contact_id: 'c1', company_id: 'e1', stage: 'signe', amount_ht: 1000 },
+      { contact_id: 'c2', company_id: null, stage: 'nouveau', amount_ht: 500 },
+      { contact_id: 'c9', company_id: 'e2', stage: 'signe', amount_ht: 300, is_test: true },
+    ],
+    family,
+  );
+  assert.deepEqual(agg.e1, { contacts: 2, deals: 2, signed: 1000 });
+  assert.deepEqual(agg.e2, { contacts: 0, deals: 1, signed: 0 });
+});

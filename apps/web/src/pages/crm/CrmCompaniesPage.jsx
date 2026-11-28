@@ -8,7 +8,8 @@ import { ListSelect } from '@/components/crm/FormBits';
 import { shortDate } from '@/lib/crm/format';
 import RecordList from '@/components/crm/RecordList';
 import { Button } from '@/components/ui/button';
-import { formatVat } from '@/lib/crm/companies';
+import { companyAggregates, formatVat } from '@/lib/crm/companies';
+import { euro } from '@/lib/crm/format';
 import { formatPhone } from '@/lib/crm/contacts';
 import { ARCHIVE_OPTIONS } from '@/lib/crm/views';
 
@@ -20,6 +21,13 @@ const CrmCompaniesPage = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
+  const [stats, setStats] = useState({});
+
+  useEffect(() => {
+    crm.records.companyStats()
+      .then(({ links, deals }) => setStats(companyAggregates(links, deals, crm.stageFamily)))
+      .catch(() => setStats({}));
+  }, [crm.records, crm.stageFamily]);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,15 +49,18 @@ const CrmCompaniesPage = () => {
     { key: 'domain', label: 'Domaine', value: (r) => r.domain || '' },
     { key: 'phone', label: 'Téléphone', value: (r) => formatPhone(r.phone) },
     { key: 'owner', label: 'Owner', value: (r) => crm.profileName(r.owner_id) },
+    { key: 'contacts_count', label: 'Contacts', value: (r) => String(stats[r.id]?.contacts ?? 0) },
+    { key: 'deals_count', label: 'Transactions', value: (r) => String(stats[r.id]?.deals ?? 0) },
+    { key: 'signed_ht', label: '€ signés HTVA', value: (r) => (stats[r.id]?.signed ?? 0).toFixed(2), render: (r) => euro(stats[r.id]?.signed ?? 0) },
     { key: 'created_at', label: 'Créée le', value: (r) => shortDate(r.created_at) },
-  ], [crm]);
+  ], [crm, stats]);
 
   const setFilter = useCallback((key) => (value) => setFilters((f) => ({ ...f, [key]: value })), []);
 
   return (
     <CrmShell title="Entreprises" breadcrumb="CRM › Entreprises"
       actions={<Button onClick={() => setCreateOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Nouvelle entreprise</Button>}>
-      <RecordList object="companies" columns={columns} defaultColumns={['name', 'type', 'vat_number', 'city', 'domain', 'owner']}
+      <RecordList object="companies" columns={columns} defaultColumns={['name', 'type', 'vat_number', 'city', 'contacts_count', 'deals_count', 'signed_ht', 'owner']}
         rows={rows} loading={loading} filters={filters} onFiltersChange={setFilters}
         filterControls={(
           <>

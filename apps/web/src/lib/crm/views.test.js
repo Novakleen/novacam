@@ -20,3 +20,10 @@ test('CA-REC-4: export holds exactly the displayed columns plus import columns',
   const out = exportRows(rows, [{ key: 'first_name', label: 'Prénom' }], (r, k) => r[k], ['hubspot_id', 'import_batch_id']);
   assert.deepEqual(out, [{ Prénom: 'Jan', hubspot_id: '42', import_batch_id: '' }]);
 });
+
+test('CA-REC-5: linked lists search stays local, every word must match', async () => {
+  const { matchesText } = await import('./views.js');
+  assert.ok(matchesText('', ['x']));
+  assert.ok(matchesText('rue ixelles', ['Rue Test 8', 'Ixelles']));
+  assert.ok(!matchesText('rue namur', ['Rue Test 8', 'Ixelles']));
+});
