@@ -55,7 +55,8 @@
     "signedOutDesc": "You have been signed out successfully.",
     "fleet": "Fleet",
     "treasury": "Treasury",
-    "crmSettings": "CRM settings"
+    "crmSettings": "CRM settings",
+    "crm": "CRM – Contacts"
   },
   "login": {
     "title": "Login - Novakleen",

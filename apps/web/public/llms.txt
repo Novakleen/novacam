@@ -1,5 +1,12 @@
 ## Pages
 - [- Novakleen](/share/:shareId): No description available
+- [- Novakleen](/tresoavalider): No description available
+- [- Novakleen](/tresoaccesspreview): No description available
+- [- Novakleen](/tresodashboard): No description available
+- [- Novakleen](/tresoecheances): No description available
+- [- Novakleen](/tresoimport): No description available
+- [- Novakleen](/tresoparametres): No description available
+- [· Novakleen](/fleet/:section/:id): No description available
 - [Accept Invitation - Novakleen](/invitations/:token): No description available
 - [Bug Hunter - Novakleen](/bughunter): No description available
 - [CompanyCam Integration | Novakleen](/companycamexplorer): No description available
@@ -9,11 +16,11 @@
 - [HubSpot Sales Funnel | Novakleen](/hubspotdashboard): No description available
 - [Map View - Novakleen](/map): No description available
 - [Marges chantiers - Novakleen](/margins): No description available
-- [Photos - Novakleen](/photos): View all project photos
 - [Portfolio Manager - Novakleen](/portfolio): No description available
 - [Profile - Novakleen](/profile): Manage your profile settings
 - [Untitled Page](/dashboard): No description available
 - [Untitled Page](/login): Login to Novakleen project management system
+- [Untitled Page](/photos): No description available
 - [Untitled Page](/reset-password): Set a new password for your Novakleen account
 - [User Management - Novakleen](/usermanagement): No description available
 - [User Management - Novakleen](/users): No description available

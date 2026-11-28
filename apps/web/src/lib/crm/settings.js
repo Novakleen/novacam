@@ -1,6 +1,6 @@
 /**
  * LOT 1 CRM — paramètres admin (§ 11.1). Aucune valeur commerciale n'est définie ici :
- * les valeurs vivent dans crm_settings (seed de la migration 20261128140000).
+ * les valeurs vivent dans crm_settings (seed de la migration 20261128130849).
  * Ce module ne connaît que la forme des paramètres et leurs garde-fous.
  */
 
