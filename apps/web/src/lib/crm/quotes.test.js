@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   acceptPatch, contentErrors, duplicatePayload, formulaTotals, isIncludedBonus, isTtForbidden, lineFromProduct, lineTotals,
   newQuoteDefaults, nextVersionPayload, productPrice, quoteAmount, renderQuote, substitute, templateErrors, trancheQty,
-  unknownVariables, validateDiscount, BLOCKS, maxFormulas,
+  unknownVariables, validateDiscount, BLOCKS, maxFormulas, storedQuoteAmount,
 } from './quotes.js';
 
 const tiers = [{ tier: 0, label: 'Bonus', max_pct: 0 }, { tier: 1, label: 'Palier 1', max_pct: 5 }];
@@ -154,4 +154,16 @@ test('TAC-7: palier 0 – le bonus accordé ne peut pas être la 1re visite déj
   const tiers = [{ tier: 0, label: 'Bonus', max_pct: 0 }];
   assert.match(validateDiscount({ tier: 0, pct: 0, counterpart: 'Première visite de contrôle offerte' }, { tiers }), /bonus déjà inclus/);
   assert.equal(validateDiscount({ tier: 0, pct: 0, counterpart: 'Nettoyage des gouttières offert' }, { tiers }), null);
+});
+
+test('CA-TRA-8: montant enregistré = formule recommandée, puis acceptée ; jamais Toit Tranquille (miroir SQL)', () => {
+  const formulas = [
+    { name: 'Toit seul', lines: [{ code: 'SC', qty: 3, unit_price: 1 }] },
+    { name: 'Toit + gouttières', recommended: true, discount: { tier: 1, pct: 5 },
+      lines: [{ code: 'SC', qty: 3, unit_price: 1 }, { code: 'GUT', qty: 7, unit_price: 1, discount: { tier: 1, pct: 5 } }] },
+  ];
+  assert.equal(storedQuoteAmount({ status: 'envoye', formulas, vat_rate: 6 }), 9.17);
+  assert.equal(storedQuoteAmount({ status: 'accepte', accepted_formula: 0, formulas, vat_rate: 6 }), 3);
+  const withTt = [{ name: 'F', lines: [{ code: 'SC', qty: 2, unit_price: 1 }, { code: 'X', labels: { fr: 'Abonnement Toit Tranquille' }, qty: 1, unit_price: 1 }] }];
+  assert.equal(storedQuoteAmount({ status: 'envoye', formulas: withTt }), 2);
 });

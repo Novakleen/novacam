@@ -56,7 +56,11 @@ export const LossDialog = ({ deal, open, onOpenChange, onDone, edit = false }) =
   const reason = form.loss_reason ? crm.row('loss_reason', form.loss_reason) : null;
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === 'loss_reason') setWarned(false);
+    if (key === 'loss_reason') {
+      setWarned(false);
+      // Les exigences changent avec le motif : on retire les erreurs liées à l'ancien motif.
+      setErrors((e) => ({ ...e, loss_reason: undefined, loss_comment: undefined, reopen_date: undefined }));
+    }
   };
   const exitWarning = needsExitWarning(reason, tasks);
   const commentLabel = reason?.meta?.requires === 'competitor' ? 'Qui et pourquoi (obligatoire pour « Concurrent »)'

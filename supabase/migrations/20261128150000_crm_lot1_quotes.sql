@@ -1,5 +1,5 @@
 -- v1.30.0 — LOT 1 CRM, sous-lot 1.4 : devis par blocs.
--- Additif : 2 colonnes sur crm_quotes, 3 fonctions, 2 triggers, données initiales
+-- Additif : 2 colonnes sur crm_quotes, 4 fonctions, 2 triggers, données initiales
 -- (catalogue sans prix, 2 modèles de devis). Aucune fonction ni contrainte des sous-lots
 -- précédents n'est modifiée ; aucune table existante hors crm_* n'est touchée.
 -- Prérequis : migrations CRM 1.1 (socle) et 1.3 (transactions) appliquées.
@@ -28,6 +28,24 @@ as $$
   where jsonb_typeof(y.l->'discount') = 'object'
 $$;
 
+-- ─── montant HTVA d'une formule (CA-TRA-8, CA-DEV-16) ───────────────────────
+-- Même calcul que l'éditeur : ligne = qté × PU − remise de ligne (arrondi au cent), puis remise
+-- de formule. Une ligne Toit Tranquille / abonnement n'entre jamais dans le montant.
+create or replace function public.crm_quote_formula_ht(f jsonb)
+returns numeric
+language sql
+immutable
+set search_path = public
+as $$
+  select round(coalesce(sum(round(round(coalesce((l.v->>'qty')::numeric, 0) * coalesce((l.v->>'unit_price')::numeric, 0), 2)
+                                  * (1 - coalesce((l.v->'discount'->>'pct')::numeric, 0) / 100), 2)), 0)
+               * (1 - coalesce((f->'discount'->>'pct')::numeric, 0) / 100), 2)
+  from jsonb_array_elements(case when jsonb_typeof(f->'lines') = 'array' then f->'lines' else '[]'::jsonb end) as l(v)
+  where not (coalesce(l.v->>'code', '') || ' ' || coalesce(l.v->'labels'->>'fr', '') || ' ' || coalesce(l.v->'labels'->>'nl', '')
+             || ' ' || coalesce(l.v->'labels'->>'en', '')
+             ~* 'toit[[:space:]-]*tranquille|rustig[[:space:]-]*dak|abonnement|subscription')
+$$;
+
 -- ─── règles du devis (avant écriture) ───────────────────────────────────────
 -- CA-DEV-4/16 : Toit Tranquille jamais formule ni ligne ; 1 ou 2 formules (3 si activée).
 -- CA-TAC-7    : remise = palier connu, % ≤ palier, contrepartie, phrase de prix ;
@@ -47,6 +65,7 @@ declare
   e jsonb;
   phrase text;
   allowed text[];
+  idx integer;
   tt constant text := 'toit[[:space:]-]*tranquille|rustig[[:space:]-]*dak|abonnement|subscription';
   first_visit constant text := '(1re|1ère|1ere|premi[eè]re|first|1st|eerste|1e)[^a-z]+.*(visite|visit|bezoek)';
 begin
@@ -146,6 +165,21 @@ begin
         raise exception 'crm_quote_accept_incomplete';
       end if;
     end if;
+  end if;
+
+  -- CA-TRA-8 : montant HTVA calculé par le serveur (jamais celui envoyé par le client) :
+  -- formule acceptée, sinon formule recommandée (à défaut la première). Le trigger 1.3 le
+  -- reporte sur la transaction.
+  if jsonb_typeof(new.formulas) = 'array' and jsonb_array_length(new.formulas) > 0 then
+    if new.status = 'accepte' and new.accepted_formula is not null then
+      idx := new.accepted_formula;
+    else
+      select coalesce(min(x.o - 1) filter (where x.v->'recommended' = 'true'::jsonb), 0)::int into idx
+      from jsonb_array_elements(new.formulas) with ordinality as x(v, o);
+    end if;
+    new.amount_ht := public.crm_quote_formula_ht(new.formulas->idx);
+  else
+    new.amount_ht := null;
   end if;
   return new;
 end;

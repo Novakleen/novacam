@@ -7,7 +7,7 @@ import { WORDMARK_SRC, fetchCompanyLogoUrl } from '@/lib/companyBranding';
 import { findContactDuplicates, isPhoneQuery, matchContact, phoneNeedle, searchTerms } from './contacts.js';
 import { findCompanyDuplicates, matchCompany } from './companies.js';
 import { settingsFromRows } from './settings.js';
-import { isTtForbidden, maxFormulas, quoteDiscounts, validateDiscount } from './quotes.js';
+import { isTtForbidden, maxFormulas, quoteDiscounts, storedQuoteAmount, validateDiscount } from './quotes.js';
 import { todayIso } from './tasks.js';
 
 export const LIST_LIMIT = 500;
@@ -354,6 +354,7 @@ export function createMemoryRecords(seed) {
         if (next.accepted_formula === null || next.accepted_formula === undefined || !next.accepted_at || !next.accepted_channel || !String(next.accepted_proof || '').trim()) fail('crm_quote_accept_incomplete');
       }
     }
+    next.amount_ht = storedQuoteAmount(next);
     let row;
     if (old) row = update('quotes', id, next);
     else {

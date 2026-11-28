@@ -44,6 +44,11 @@ copropriété) en FR/NL/EN. Règles serveur :
 - remise : palier obligatoire, plafond du palier, contrepartie obligatoire (jamais la 1re visite
   déjà offerte), « phrase de prix » sur la transaction dès que la remise est > 0 ; chaque remise
   est journalisée dans le fil d'activité ;
+- montant HTVA du devis calculé par le serveur (`crm_quote_formula_ht`) : formule acceptée,
+  sinon formule recommandée ; une ligne Toit Tranquille n'y entre jamais ; c'est ce montant que
+  le trigger 1.3 reporte sur la transaction ;
+- numérotation D-AAAA-NNNN : `crm_quotes_assign_number` (1.1) est SECURITY DEFINER avec
+  `search_path` fixé ; `crm_quote_counters` reste sans policy (inaccessible en direct) ;
 - statuts : brouillon ↔ prêt → envoyé → accepté / refusé / expiré, remplacé à la nouvelle
   version ; « envoyé » exige une validité future et un instantané sans élément bloquant (contenu
   figé) ; acceptation = formule, date, canal et preuve, puis transaction en « Signé » et cadence

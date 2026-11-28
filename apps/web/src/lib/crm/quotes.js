@@ -61,6 +61,8 @@ const TT_RE = /toit[\s-]*tranquille|rustig[\s-]*dak|abonnement|subscription/i;
 export const isTtForbidden = (text) => TT_RE.test(String(text || ''));
 
 /** CA-DEV-3 : 420 m² en tranches de 20 m² → 21. */
+const isTtLine = (line = {}) => isTtForbidden(line.code) || Object.values(line.labels || {}).some(isTtForbidden);
+
 export function trancheQty(surface, tranche) {
   const s = num(surface);
   const t = num(tranche);
@@ -109,7 +111,8 @@ export function lineTotals(line, vatRate) {
 /** Totaux d'une formule (remise de formule après remises de lignes), prix/m² HTVA. */
 export function formulaTotals(formula, vatRate, surface) {
   const lines = (formula.lines || []).map((l) => lineTotals(l, vatRate));
-  const sub = round2(lines.reduce((s, l) => s + l.ht, 0));
+  // Une ligne Toit Tranquille / abonnement n'entre jamais dans le montant (CA-DEV-16, comme crm_quote_formula_ht).
+  const sub = round2(lines.reduce((s, l, i) => (isTtLine(formula.lines[i]) ? s : s + l.ht), 0));
   const pct = num(formula.discount?.pct) ?? 0;
   const ht = round2(sub * (1 - pct / 100));
   const tva = round2((ht * Number(vatRate || 0)) / 100);
@@ -122,6 +125,14 @@ export function quoteAmount(formulas = [], vatRate = 0, surface = null) {
   if (!formulas.length) return null;
   const f = formulas.find((x) => x.recommended) || formulas[0];
   return formulaTotals(f, vatRate, surface).ht;
+}
+
+/** Montant enregistré (miroir de crm_quotes_guard) : formule acceptée, sinon recommandée. */
+export function storedQuoteAmount(quote) {
+  const formulas = quote.formulas || [];
+  if (!formulas.length) return null;
+  const accepted = quote.status === 'accepte' ? formulas[quote.accepted_formula] : null;
+  return accepted ? formulaTotals(accepted, quote.vat_rate).ht : quoteAmount(formulas, quote.vat_rate);
 }
 
 export const maxFormulas = (settings = {}) => (settings.third_formula?.enabled ? 3 : 2);

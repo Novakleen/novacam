@@ -105,7 +105,7 @@ const TemplateEditor = ({ template, products, readOnly, onSaved, onDuplicate }) 
   // Aperçu sur données fictives (CA-MOD-1).
   const sample = useMemo(() => {
     const prods = products.filter((p) => ['SC', 'SPRE', 'GUT'].includes(p.code));
-    const lines = prods.map((p) => ({ ...lineFromProduct(p, { surface: SAMPLE_CONTEXT.deal.surface_m2 }), unit_price: p.price_ht ?? 10 }));
+    const lines = prods.map((p) => ({ ...lineFromProduct(p, { surface: SAMPLE_CONTEXT.deal.surface_m2 }), unit_price: p.price_ht ?? 1 }));
     const quote = {
       number: 'D-0000-0000', title: 'Exemple fictif', language: lang, vat_rate: 6, variant: draft.variant, validity_date: addDays(todayIso(), 90), validity_reason: '',
       clean_roof_guarantee: true, formulas: [{ name: 'Formule 1', lines: lines.slice(0, 2) }, { name: 'Formule 2', recommended: true, lines }],
