@@ -55,7 +55,8 @@
     "signedOutDesc": "Vous avez été déconnecté avec succès.",
     "fleet": "Flotte",
     "treasury": "Trésorerie",
-    "crmSettings": "Paramètres CRM"
+    "crmSettings": "Paramètres CRM",
+    "crm": "CRM – Contacts"
   },
   "login": {
     "title": "Connexion - Novakleen",

@@ -5,7 +5,7 @@ import {
   Home, Image as ImageIcon, Users, Briefcase, Bell, Monitor, Map as MapIcon, 
   Menu, X, LogOut, Moon, Sun, User, UserPlus, UploadCloud, Link as LinkIcon,
   Bug, ChevronRight, MessageSquare, BarChart3, Camera, Clock, Droplets, PieChart, Truck, Landmark,
-  SlidersHorizontal,
+  SlidersHorizontal, BookUser,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -129,7 +129,8 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
     if (location.pathname === '/direct7-debug') return t('nav.direct7Sms');
     if (location.pathname === '/margins') return t('nav.margins');
     if (location.pathname.startsWith('/tresorerie') || location.pathname.startsWith('/dev/treso')) return t('nav.treasury');
-    if (location.pathname.startsWith('/crm') || location.pathname.startsWith('/dev/crm')) return t('nav.crmSettings');
+    if (location.pathname.startsWith('/crm/parametres') || location.pathname.startsWith('/dev/crm-parametres')) return t('nav.crmSettings');
+    if (location.pathname.startsWith('/crm') || location.pathname.startsWith('/dev/crm')) return t('nav.crm');
     if (location.pathname === '/bug-hunter') return t('nav.bugHunter');
     if (location.pathname === '/time-tracker') return t('nav.timeTracker');
     if (location.pathname === '/spray-tracker') return t('nav.sprayTracker');
@@ -216,6 +217,14 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
           <SidebarItem 
             icon={PieChart} label={t('nav.margins')} path="/margins"
             isActive={location.pathname === '/margins'} onClick={() => navigate('/margins')}
+            badgeNew={t('common.new')} badgeSoon={t('common.soon')}
+          />
+        )}
+        {isAdminOrManager && (
+          <SidebarItem
+            icon={BookUser} label={t('nav.crm')} path="/crm/contacts"
+            isActive={location.pathname.startsWith('/crm/contacts') || location.pathname.startsWith('/crm/entreprises')}
+            onClick={() => navigate('/crm/contacts')}
             badgeNew={t('common.new')} badgeSoon={t('common.soon')}
           />
         )}

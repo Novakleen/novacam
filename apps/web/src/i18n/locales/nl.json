@@ -55,7 +55,8 @@
     "signedOutDesc": "U bent succesvol afgemeld.",
     "fleet": "Vloot",
     "treasury": "Thesaurie",
-    "crmSettings": "CRM-instellingen"
+    "crmSettings": "CRM-instellingen",
+    "crm": "CRM – Contacten"
   },
   "login": {
     "title": "Inloggen - Novakleen",

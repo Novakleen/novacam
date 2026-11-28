@@ -39,7 +39,12 @@ import TresoDashboardPage from '@/pages/TresoDashboardPage';
 import TresoEcheancesPage from '@/pages/TresoEcheancesPage';
 import TresoParametresPage from '@/pages/TresoParametresPage';
 import CrmSettingsPage from '@/pages/CrmSettingsPage';
-import { CRM_ADMIN_ROLES, TREASURY_ROLES } from '@/lib/roles';
+import { CrmProvider } from '@/components/crm/CrmContext';
+import CrmContactsPage from '@/pages/crm/CrmContactsPage';
+import CrmContactPage from '@/pages/crm/CrmContactPage';
+import CrmCompaniesPage from '@/pages/crm/CrmCompaniesPage';
+import CrmCompanyPage from '@/pages/crm/CrmCompanyPage';
+import { CRM_ADMIN_ROLES, CRM_ROLES, TREASURY_ROLES } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 const devRoutes = import.meta.env.DEV
   ? [
@@ -53,6 +58,7 @@ const devRoutes = import.meta.env.DEV
       { path: '/dev/treso-parametres', Page: React.lazy(() => import('@/pages/TresoParametresPreviewPage')) },
       { path: '/dev/treso-access', Page: React.lazy(() => import('@/pages/TresoAccessPreviewPage')) },
       { path: '/dev/crm-parametres', Page: React.lazy(() => import('@/pages/CrmSettingsPreviewPage')) },
+      { path: '/dev/crm/*', Page: React.lazy(() => import('@/pages/crm/CrmPreviewPage')) },
       { path: '/dev/dashboard-margin', Page: React.lazy(() => import('@/pages/DashboardMarginPreviewPage')) },
     ]
   : [];
@@ -249,6 +255,11 @@ function AppRoutes() {
           <Route path="/tresorerie/echeances" element={<RoleRoute allowedRoles={TREASURY_ROLES}><TresoEcheancesPage /></RoleRoute>} />
           <Route path="/tresorerie/parametres" element={<RoleRoute allowedRoles={TREASURY_ROLES}><TresoParametresPage /></RoleRoute>} />
           <Route path="/crm/parametres" element={<RoleRoute allowedRoles={CRM_ADMIN_ROLES}><CrmSettingsPage /></RoleRoute>} />
+          <Route path="/crm" element={<Navigate to="/crm/contacts" replace />} />
+          <Route path="/crm/contacts" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmContactsPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/contacts/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmContactPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/entreprises" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmCompaniesPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/entreprises/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmCompanyPage /></CrmProvider></RoleRoute>} />
           
           <Route path="/share/:shareId" element={<SharedGalleryPage />} />
           {devRoutes.map(({ path, Page }) => (
