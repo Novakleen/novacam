@@ -3,6 +3,7 @@ import { Boxes, Lock, Package, Pencil, Plus, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NAVY, YELLOW } from './FleetUI';
 import NodeIcon from './NodeIcon';
+import { Button } from '@/components/ui/button';
 
 const KINDS = ['caisse', 'machine', 'materiel'];
 
@@ -37,7 +38,7 @@ const ArticlesCatalogView = ({ t, rows, label, query, onQuery, kind, onKind, onN
           onChange={(e) => onQuery?.(e.target.value)}
         />
       </div>
-      <button
+      <Button variant="plain" size="auto"
         type="button"
         onClick={() => onNew?.()}
         className="h-10 rounded-full px-4 inline-flex items-center gap-1 text-sm font-bold"
@@ -45,11 +46,11 @@ const ArticlesCatalogView = ({ t, rows, label, query, onQuery, kind, onKind, onN
       >
         <Plus className="h-4 w-4" />
         {t('fleet.articles.new')}
-      </button>
+      </Button>
     </div>
     <div className="flex flex-wrap gap-1.5">
       {['', ...KINDS].map((k) => (
-        <button
+        <Button variant="plain" size="auto"
           key={k || 'all'}
           type="button"
           onClick={() => onKind?.(k)}
@@ -57,7 +58,7 @@ const ArticlesCatalogView = ({ t, rows, label, query, onQuery, kind, onKind, onN
           style={kind === k ? { backgroundColor: NAVY } : undefined}
         >
           {k ? t(`fleet.kinds.${k}`) : t('fleet.articles.allKinds')}
-        </button>
+        </Button>
       ))}
     </div>
     {rows.length === 0 && <p className="text-sm text-gray-500 text-center py-10">{t('fleet.articles.none')}</p>}
@@ -81,9 +82,9 @@ const ArticlesCatalogView = ({ t, rows, label, query, onQuery, kind, onKind, onN
               <p className="text-[11px] text-gray-500">{t('fleet.articles.inFleet')}</p>
             </div>
             {onEdit && (
-              <button type="button" className="h-9 w-9 rounded-full inline-flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => onEdit(a)} aria-label={t('common.edit')}>
+              <Button variant="plain" size="auto" type="button" className="h-9 w-9 rounded-full inline-flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => onEdit(a)} aria-label={t('common.edit')}>
                 <Pencil className="h-4 w-4" />
-              </button>
+              </Button>
             )}
           </div>
           {contentsLabel && (

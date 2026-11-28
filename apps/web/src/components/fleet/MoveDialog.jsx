@@ -155,7 +155,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
             <Label>{t('fleet.product')}</Label>
             <div className="flex flex-wrap gap-2">
               {index.activeProducts.map((p) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={p.slug}
                   type="button"
                   onClick={() => setSlug(p.slug)}
@@ -169,7 +169,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                 >
                   <ProductDot color={p.color} />
                   {productName(p, lang)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -185,7 +185,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                       const loc = index.locationByVan.get(v.id);
                       if (!loc) return null;
                       return (
-                        <button
+                        <Button variant="plain" size="auto"
                           key={v.id}
                           type="button"
                           onClick={() => setTargetVanLoc(loc.id)}
@@ -198,7 +198,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                           style={targetVanLoc === loc.id ? { backgroundColor: NAVY } : undefined}
                         >
                           {v.name}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -206,7 +206,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
               )}
               <div className="grid grid-cols-2 gap-2">
                 {['in', 'out'].map((d) => (
-                  <button
+                  <Button variant="plain" size="auto"
                     key={d}
                     type="button"
                     onClick={() => setDirection(d)}
@@ -217,7 +217,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                     style={direction === d ? { backgroundColor: NAVY } : undefined}
                   >
                     {d === 'in' ? t('fleet.move.depotToVan') : t('fleet.move.vanToDepot')}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="flex items-center justify-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-300">
@@ -234,7 +234,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                 ['out', Minus, t('fleet.move.adjustMinus')],
                 ['in', Plus, t('fleet.move.adjustPlus')],
               ].map(([d, Icon, label]) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={d}
                   type="button"
                   onClick={() => setDirection(d)}
@@ -246,7 +246,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                 >
                   <Icon className="h-4 w-4" />
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -255,21 +255,21 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
           <div className="space-y-2">
             <Label>{t('fleet.move.litres')}</Label>
             <div className="flex items-center justify-center gap-4">
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 className="h-12 w-12 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center"
                 onClick={() => setQty((v) => Math.max(0, Number(v || 0) - 1))}
                 aria-label="-1"
               >
                 <Minus className="h-5 w-5" />
-              </button>
+              </Button>
               <div className="text-center min-w-[6rem]">
                 <span className="text-5xl font-black tabular-nums" style={{ color: NAVY }}>
                   {qtyValid ? fmtL(q) : 0}
                 </span>
                 <span className="ml-1 text-lg font-bold text-gray-400">L</span>
               </div>
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 className="h-12 w-12 rounded-full flex items-center justify-center"
                 style={{ backgroundColor: YELLOW, color: NAVY }}
@@ -277,11 +277,11 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                 aria-label="+1"
               >
                 <Plus className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
             <div className="grid grid-cols-4 gap-2">
               {STEPS.map((s) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={s}
                   type="button"
                   onClick={() => {
@@ -295,9 +295,9 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                   style={!custom && q === s ? { backgroundColor: NAVY } : undefined}
                 >
                   {s} L
-                </button>
+                </Button>
               ))}
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => setCustom(true)}
                 className={cn(
@@ -307,7 +307,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                 style={custom ? { backgroundColor: NAVY } : undefined}
               >
                 {t('fleet.move.custom')}
-              </button>
+              </Button>
             </div>
             {custom && (
               <Input
@@ -364,7 +364,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
               <Label>{t('fleet.move.reason')} *</Label>
               <div className="grid grid-cols-2 gap-2">
                 {ADJUST_REASONS.map((r) => (
-                  <button
+                  <Button variant="plain" size="auto"
                     key={r}
                     type="button"
                     onClick={() => setReason(r)}
@@ -375,7 +375,7 @@ const MoveDialog = ({ open, onOpenChange, mode: initialMode, location, presetSlu
                     style={reason === r ? { backgroundColor: NAVY } : undefined}
                   >
                     {t(`fleet.reasons.${r}`)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

@@ -636,7 +636,7 @@ const TimeEntryFormDialog = ({
             <Label>{t('time.clientLabel')}</Label>
             {showClientPicker && (
               <div className="flex rounded-xl border border-border overflow-hidden p-1 bg-muted/40 gap-1">
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => handleClientSourceChange('app')}
                   className={cn(
@@ -648,8 +648,8 @@ const TimeEntryFormDialog = ({
                 >
                   <FolderKanban className="h-3.5 w-3.5" />
                   {t('time.clientApp')}
-                </button>
-                <button
+                </Button>
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => handleClientSourceChange('companycam')}
                   className={cn(
@@ -661,7 +661,7 @@ const TimeEntryFormDialog = ({
                 >
                   <Building2 className="h-3.5 w-3.5" />
                   CompanyCam
-                </button>
+                </Button>
               </div>
             )}
 

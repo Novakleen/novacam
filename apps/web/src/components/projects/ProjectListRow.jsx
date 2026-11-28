@@ -13,6 +13,7 @@ import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import MaPercentBadge from '@/components/margins/MaPercentBadge';
 import { formatMoney } from '@/lib/margin/format';
+import { Button } from '@/components/ui/button';
 
 const formatRelative = (dateString) => {
   if (!dateString) return '—';
@@ -116,7 +117,7 @@ const ProjectListRow = ({ project, onClick }) => {
   const hasMa = maPct != null && Number.isFinite(Number(maPct));
 
   return (
-    <button
+    <Button variant="plain" size="auto"
       type="button"
       onClick={onClick}
       className="w-full text-left group border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors"
@@ -259,7 +260,7 @@ const ProjectListRow = ({ project, onClick }) => {
           )}
         </div>
       </div>
-    </button>
+    </Button>
   );
 };
 

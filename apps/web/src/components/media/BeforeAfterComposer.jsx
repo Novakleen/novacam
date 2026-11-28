@@ -373,7 +373,7 @@ const BeforeAfterComposer = ({
 
       <div className="space-y-2 bg-black/40 px-3 pb-4 pt-2">
         <div className="flex gap-2 overflow-x-auto pb-1">
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             className={cn(chip, 'bg-white/10')}
             onClick={() => {
@@ -383,71 +383,71 @@ const BeforeAfterComposer = ({
           >
             <ArrowLeftRight className="mr-1 inline h-4 w-4" />
             {t('media.beforeAfter.swap')}
-          </button>
-          <button
+          </Button>
+          <Button variant="plain" size="auto"
             type="button"
             className={cn(chip, activeSide === 'before' ? 'bg-[#facc15] text-black' : 'bg-white/10')}
             onClick={() => setActiveSide('before')}
           >
             {labels.before}
-          </button>
-          <button
+          </Button>
+          <Button variant="plain" size="auto"
             type="button"
             className={cn(chip, activeSide === 'after' ? 'bg-[#facc15] text-black' : 'bg-white/10')}
             onClick={() => setActiveSide('after')}
           >
             {labels.after}
-          </button>
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, scale: current.scale - 0.25 }))} aria-label={t('media.beforeAfter.zoomOut')}>
+          </Button>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, scale: current.scale - 0.25 }))} aria-label={t('media.beforeAfter.zoomOut')}>
             <ZoomOut className="h-4 w-4" />
-          </button>
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, scale: current.scale + 0.25 }))} aria-label={t('media.beforeAfter.zoomIn')}>
+          </Button>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, scale: current.scale + 0.25 }))} aria-label={t('media.beforeAfter.zoomIn')}>
             <ZoomIn className="h-4 w-4" />
-          </button>
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, rotation: current.rotation + 90 }))} aria-label={t('media.beforeAfter.rotate')}>
+          </Button>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => patchActive((current) => ({ ...current, rotation: current.rotation + 90 }))} aria-label={t('media.beforeAfter.rotate')}>
             <RotateCw className="h-4 w-4" />
-          </button>
+          </Button>
           {['fr', 'nl', 'en'].map((code) => (
-            <button
+            <Button variant="plain" size="auto"
               key={code}
               type="button"
               className={cn(chip, labelLang === code ? 'bg-[#facc15] text-black' : 'bg-white/10')}
               onClick={() => setLabelLang(code)}
             >
               {code.toUpperCase()}
-            </button>
+            </Button>
           ))}
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => setLogoCorner((corner) => nextLogoCorner(corner))}>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => setLogoCorner((corner) => nextLogoCorner(corner))}>
             {t('media.beforeAfter.logoCorner')}
-          </button>
-          <button
+          </Button>
+          <Button variant="plain" size="auto"
             type="button"
             className={cn(chip, showDateStrip ? 'bg-[#facc15] text-black' : 'bg-white/10')}
             onClick={() => setShowDateStrip((value) => !value)}
           >
             {t('media.beforeAfter.dateStrip')}
-          </button>
+          </Button>
           {template === 'slider' && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className={cn(chip, alignMode ? 'bg-[#facc15] text-black' : 'bg-white/10')}
               onClick={() => setAlignMode((value) => !value)}
             >
               {alignMode ? t('media.beforeAfter.align') : t('media.beforeAfter.templates.slider')}
-            </button>
+            </Button>
           )}
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => onChangeSide?.('before')}>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => onChangeSide?.('before')}>
             <ImageIcon className="mr-1 inline h-4 w-4" />
             {labels.before}
-          </button>
-          <button type="button" className={cn(chip, 'bg-white/10')} onClick={() => onChangeSide?.('after')}>
+          </Button>
+          <Button variant="plain" size="auto" type="button" className={cn(chip, 'bg-white/10')} onClick={() => onChangeSide?.('after')}>
             <ImageIcon className="mr-1 inline h-4 w-4" />
             {labels.after}
-          </button>
+          </Button>
         </div>
         <div className="flex gap-2 overflow-x-auto">
           {TEMPLATES.map((id) => (
-            <button
+            <Button variant="plain" size="auto"
               key={id}
               type="button"
               data-testid={`template-${id}`}
@@ -464,7 +464,7 @@ const BeforeAfterComposer = ({
                 <TemplateGlyph id={id} />
               </div>
               <span className="block text-center text-[10px] font-medium leading-tight">{t(`media.beforeAfter.templates.${id}`)}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>

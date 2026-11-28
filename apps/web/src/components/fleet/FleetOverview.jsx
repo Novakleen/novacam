@@ -74,7 +74,7 @@ const FleetOverview = ({ data, index, isAdmin, unknownVanCount, onOpenVan, onOpe
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-full bg-gray-100 dark:bg-gray-800 p-1">
           {['all', 'alerts'].map((f) => (
-            <button
+            <Button variant="plain" size="auto"
               key={f}
               type="button"
               onClick={() => setFilter(f)}
@@ -84,7 +84,7 @@ const FleetOverview = ({ data, index, isAdmin, unknownVanCount, onOpenVan, onOpe
               )}
             >
               {f === 'all' ? t('fleet.filter.all') : t('fleet.filter.alerts')}
-            </button>
+            </Button>
           ))}
         </div>
         {isAdmin && (
@@ -102,7 +102,7 @@ const FleetOverview = ({ data, index, isAdmin, unknownVanCount, onOpenVan, onOpe
           const root = loc ? index.tree.byId.get(loc.id) : null;
           const miniZones = root ? buildPlanZones(root, index.tree, lang, null, { withBlocks: false }) : [];
           return (
-            <button
+            <Button variant="plain" size="auto"
               key={van.id}
               type="button"
               onClick={() => onOpenVan(van.id)}
@@ -148,12 +148,12 @@ const FleetOverview = ({ data, index, isAdmin, unknownVanCount, onOpenVan, onOpe
                   </span>
                 )}
               </div>
-            </button>
+            </Button>
           );
         })}
 
         {showDepot && (
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={onOpenDepot}
             className={cn(
@@ -181,7 +181,7 @@ const FleetOverview = ({ data, index, isAdmin, unknownVanCount, onOpenVan, onOpe
                 {t('fleet.stockAlertChip', { count: depotAlerts })}
               </span>
             )}
-          </button>
+          </Button>
         )}
       </div>
 

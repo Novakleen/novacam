@@ -90,7 +90,7 @@ const PlaceArticleDialog = ({ open, onOpenChange, parent, articles = [], lang, o
         {kinds.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {['', ...kinds].map((k) => (
-            <button
+            <Button variant="plain" size="auto"
               key={k || 'all'}
               type="button"
               onClick={() => setKind(k)}
@@ -98,7 +98,7 @@ const PlaceArticleDialog = ({ open, onOpenChange, parent, articles = [], lang, o
               style={kind === k ? { backgroundColor: NAVY } : undefined}
             >
               {k ? t(`fleet.kinds.${k}`) : t('fleet.articles.allKinds')}
-            </button>
+            </Button>
           ))}
         </div>
         )}
@@ -106,7 +106,7 @@ const PlaceArticleDialog = ({ open, onOpenChange, parent, articles = [], lang, o
           {list.length === 0 && <li className="text-sm text-gray-500 py-6 text-center">{t('fleet.articles.none')}</li>}
           {list.map((a) => (
             <li key={a.id}>
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => {
                   setPicked(a);
@@ -124,7 +124,7 @@ const PlaceArticleDialog = ({ open, onOpenChange, parent, articles = [], lang, o
                     {t(`fleet.kinds.${a.kind}`)}
                   </span>
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

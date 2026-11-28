@@ -352,14 +352,14 @@ const CompanyCamProjectDetailPage = () => {
       <div className="max-w-[1400px] mx-auto pb-28 md:pb-10">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3 mb-6">
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={() => navigate('/dashboard')}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             {t('project.backToProjects')}
-          </button>
+          </Button>
 
           <div className="flex items-center gap-1">
             <Button
@@ -421,13 +421,13 @@ const CompanyCamProjectDetailPage = () => {
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight leading-tight">
               {projectName}
             </h1>
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               onClick={openInMaps}
               className="mt-1 text-sm text-blue-600 hover:underline text-left line-clamp-2"
             >
               {address}
-            </button>
+            </Button>
 
             <div className="flex flex-wrap items-center gap-2 mt-3">
               <Badge className="bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800 text-[11px] font-semibold uppercase tracking-wide border px-2 py-0.5">
@@ -599,7 +599,7 @@ const CompanyCamProjectDetailPage = () => {
             </SidebarCard>
 
             <SidebarCard title={t('project.address')}>
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={openInMaps}
                 className="text-sm text-left text-gray-600 dark:text-gray-300 hover:text-blue-600 leading-relaxed"
@@ -608,7 +608,7 @@ const CompanyCamProjectDetailPage = () => {
                   <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-gray-400" />
                   {address}
                 </span>
-              </button>
+              </Button>
             </SidebarCard>
 
             {project.description ? (

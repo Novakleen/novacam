@@ -8,6 +8,7 @@ import { CondPill, NAVY, YELLOW } from './FleetUI';
 import NodeIcon from './NodeIcon';
 import CrateBadge from './LocationBadge';
 import InventoryDialogs from './InventoryDialogs';
+import { Button } from '@/components/ui/button';
 
 const SEV_RANK = { broken: 3, missing: 2, damaged_usable: 1 };
 
@@ -56,20 +57,20 @@ const TicketsPanel = ({ data, index, isAdmin, myRootId, onReload }) => {
       <div className="flex items-center gap-2 flex-wrap">
         <div className="inline-flex rounded-full bg-gray-100 dark:bg-gray-800 p-1">
           {['open', 'resolved'].map((s) => (
-            <button
+            <Button variant="plain" size="auto"
               key={s}
               type="button"
               onClick={() => setScope(s)}
               className={cn('rounded-full px-4 h-9 text-sm font-semibold', scope === s ? 'bg-white dark:bg-gray-900 shadow' : 'text-gray-500')}
             >
               {s === 'open' ? t('fleet.todo.open', { count: openCount }) : t('fleet.todo.resolved')}
-            </button>
+            </Button>
           ))}
         </div>
         {isAdmin && (
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
             {[{ id: 'all', name: t('fleet.filter.all') }, ...roots].map((r) => (
-              <button
+              <Button variant="plain" size="auto"
                 key={r.id}
                 type="button"
                 onClick={() => setRootFilter(r.id)}
@@ -77,7 +78,7 @@ const TicketsPanel = ({ data, index, isAdmin, myRootId, onReload }) => {
                 style={rootFilter === r.id ? { backgroundColor: NAVY } : undefined}
               >
                 {r.id === 'all' ? r.name : nodeName(r, lang)}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -96,7 +97,7 @@ const TicketsPanel = ({ data, index, isAdmin, myRootId, onReload }) => {
             const path = tree.path(node.id);
             return (
               <li key={tk.id}>
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setDialogs((d) => ({ ...d, ticket: tk }))}
                   className={cn(
@@ -125,7 +126,7 @@ const TicketsPanel = ({ data, index, isAdmin, myRootId, onReload }) => {
                     </span>
                   </span>
                   <ChevronRight className="h-4 w-4 text-gray-400 shrink-0" />
-                </button>
+                </Button>
               </li>
             );
           })}

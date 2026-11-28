@@ -252,7 +252,7 @@ const SidebarRail = React.forwardRef(({ className, ...props }, ref) => {
   const { toggleSidebar } = useSidebar()
 
   return (
-    <button
+    <Button variant="plain" size="auto"
       ref={ref}
       data-sidebar="rail"
       aria-label="Toggle Sidebar"

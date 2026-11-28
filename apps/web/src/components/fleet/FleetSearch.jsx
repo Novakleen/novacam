@@ -6,6 +6,7 @@ import { nodeName } from '@/lib/fleet/inventory';
 import { CondPill } from './FleetUI';
 import NodeIcon from './NodeIcon';
 import CrateBadge from './LocationBadge';
+import { Button } from '@/components/ui/button';
 
 function norm(s) {
   return String(s || '')
@@ -38,9 +39,9 @@ const FleetSearch = ({ nodes, tree, lang, onPick }) => {
         className="h-12 rounded-full pl-11 pr-10 text-base"
       />
       {q && (
-        <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400" onClick={() => setQ('')} aria-label="clear">
+        <Button variant="plain" size="auto" type="button" className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400" onClick={() => setQ('')} aria-label="clear">
           <X className="h-4 w-4" />
-        </button>
+        </Button>
       )}
       {q.trim().length >= 2 && (
         <div className="absolute z-30 mt-2 w-full rounded-3xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl p-2 max-h-[60vh] overflow-y-auto">
@@ -50,7 +51,7 @@ const FleetSearch = ({ nodes, tree, lang, onPick }) => {
             results.map((n) => {
               const worst = tree.worst(n.id);
               return (
-                <button
+                <Button variant="plain" size="auto"
                   key={n.id}
                   type="button"
                   onClick={() => {
@@ -75,7 +76,7 @@ const FleetSearch = ({ nodes, tree, lang, onPick }) => {
                     <CrateBadge node={n} byId={tree.byId} lang={lang} t={t} className="mt-0.5" />
                   </span>
                   {worst !== 'ok' && <CondPill condition={worst} label={t(`fleet.cond.${worst}`)} />}
-                </button>
+                </Button>
               );
             })
           )}

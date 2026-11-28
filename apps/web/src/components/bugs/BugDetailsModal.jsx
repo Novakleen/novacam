@@ -354,20 +354,20 @@ const BugDetailsModal = ({ bug, open, onOpenChange, onDelete }) => {
         </div>
         <div className="flex items-center gap-4 mt-1">
           {!isReply && !comment.isOptimistic && (
-            <button 
+            <Button variant="plain" size="auto" 
               onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
               className="text-xs text-gray-500 hover:text-blue-600 flex items-center gap-1"
             >
               <Reply className="h-3 w-3" /> Reply
-            </button>
+            </Button>
           )}
           {user?.id === comment.author_id && !comment.isOptimistic && (
-            <button 
+            <Button variant="plain" size="auto" 
               onClick={() => handleDeleteComment(comment.id)}
               className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
             >
               <Trash2 className="h-3 w-3" /> Delete
-            </button>
+            </Button>
           )}
         </div>
 
@@ -483,12 +483,12 @@ const BugDetailsModal = ({ bug, open, onOpenChange, onDelete }) => {
                                </p>
                             </div>
                             {user?.id === att.uploaded_by && !att.isOptimistic && (
-                               <button 
+                               <Button variant="plain" size="auto" 
                                  onClick={() => handleDeleteAttachment(att.id)}
                                  className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity absolute top-1 right-1 bg-white rounded-full shadow-sm"
                                >
                                  <X className="h-3 w-3" />
-                               </button>
+                               </Button>
                             )}
                          </div>
                       </div>

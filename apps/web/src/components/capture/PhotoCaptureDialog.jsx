@@ -41,7 +41,7 @@ const PhotoCaptureDialog = ({
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-4">
-        <button
+        <Button variant="plain" size="auto"
           type="button"
           onClick={() => cameraRef.current?.click()}
           className="w-full rounded-2xl border border-white/15 bg-white/5 py-10 flex flex-col items-center gap-3 active:scale-[0.99]"
@@ -50,7 +50,7 @@ const PhotoCaptureDialog = ({
             <Camera className="h-8 w-8" />
           </span>
           <span className="text-lg font-semibold">{t('media.capture.takePhoto')}</span>
-        </button>
+        </Button>
         <input
           ref={cameraRef}
           type="file"

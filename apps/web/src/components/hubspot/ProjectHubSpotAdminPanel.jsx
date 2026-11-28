@@ -850,7 +850,7 @@ const ProjectHubSpotAdminPanel = ({
               </p>
               <div className="flex items-center gap-1">
                 {hasContact && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={handleClearContact}
                     disabled={saving}
@@ -858,16 +858,16 @@ const ProjectHubSpotAdminPanel = ({
                     title={t('hubspotAdmin.clearContact')}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setShowContactDialog(true)}
                   className="h-7 w-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
                   title={hasContact ? t('hubspotAdmin.changeContact') : t('hubspotAdmin.assignContact')}
                 >
                   {hasContact ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
             </div>
             {hasContact ? (
@@ -916,7 +916,7 @@ const ProjectHubSpotAdminPanel = ({
               </p>
               <div className="flex items-center gap-1">
                 {hasDeal && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={handleClearDeal}
                     disabled={saving}
@@ -924,9 +924,9 @@ const ProjectHubSpotAdminPanel = ({
                     title={t('hubspotAdmin.clearDeal')}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setShowDealDialog(true)}
                   disabled={!hasContact}
@@ -934,7 +934,7 @@ const ProjectHubSpotAdminPanel = ({
                   title={t('hubspotAdmin.linkDeal')}
                 >
                   <Link2 className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             </div>
             {hasDeal ? (
@@ -1017,7 +1017,7 @@ const ProjectHubSpotAdminPanel = ({
               </p>
               <div className="flex items-center gap-1">
                 {hasQuote && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={handleClearQuote}
                     disabled={saving}
@@ -1025,9 +1025,9 @@ const ProjectHubSpotAdminPanel = ({
                     title={t('hubspotAdmin.clearQuote')}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setShowQuoteDialog(true)}
                   disabled={!hasContact}
@@ -1035,7 +1035,7 @@ const ProjectHubSpotAdminPanel = ({
                   title={t('hubspotAdmin.linkQuote')}
                 >
                   <Link2 className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             </div>
             {hasQuote ? (
@@ -1089,7 +1089,7 @@ const ProjectHubSpotAdminPanel = ({
               </p>
               <div className="flex items-center gap-1">
                 {hasCalendar && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={handleClearCalendarEvent}
                     disabled={saving}
@@ -1097,9 +1097,9 @@ const ProjectHubSpotAdminPanel = ({
                     title={t('googleCalendar.clear')}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setShowCalendarDialog(true)}
                   disabled={!contactEmail}
@@ -1107,7 +1107,7 @@ const ProjectHubSpotAdminPanel = ({
                   title={t('googleCalendar.link')}
                 >
                   <Link2 className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             </div>
             {hasCalendar ? (
@@ -1168,7 +1168,7 @@ const ProjectHubSpotAdminPanel = ({
                 {t('hubspotAdmin.invoiceLabel')}
                 {invoiceRows.length > 1 ? ` (${invoiceRows.length})` : ''}
               </p>
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => setShowInvoiceDialog(true)}
                 disabled={saving}
@@ -1177,7 +1177,7 @@ const ProjectHubSpotAdminPanel = ({
                 aria-label={hasInvoice ? t('hubspotAdmin.addInvoice') : t('hubspotAdmin.linkInvoice')}
               >
                 {hasInvoice ? <Plus className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-              </button>
+              </Button>
             </div>
             {hasInvoice ? (
               <div className="space-y-1.5">
@@ -1219,7 +1219,7 @@ const ProjectHubSpotAdminPanel = ({
                             {t('hubspotAdmin.openInHubSpot')}
                           </a>
                         </div>
-                        <button
+                        <Button variant="plain" size="auto"
                           type="button"
                           onClick={() => handleRemoveInvoice(inv)}
                           disabled={saving}
@@ -1228,7 +1228,7 @@ const ProjectHubSpotAdminPanel = ({
                           aria-label={t('hubspotAdmin.removeInvoice')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}
@@ -1631,7 +1631,7 @@ const InvoiceLinkDialog = ({
             invoices.map((inv) => {
               const alreadyLinked = linkedSet.has(String(inv.id));
               return (
-              <button
+              <Button variant="plain" size="auto"
                 key={inv.id}
                 type="button"
                 onClick={() => onSelect(inv)}
@@ -1663,7 +1663,7 @@ const InvoiceLinkDialog = ({
                   {inv.status && <span className="capitalize">{inv.status}</span>}
                   <span className="font-mono text-gray-400">#{inv.id}</span>
                 </p>
-              </button>
+              </Button>
               );
             })
           ) : (
@@ -1815,7 +1815,7 @@ const DealLinkDialog = ({ open, onOpenChange, contactId, onSelect, saving }) => 
             </div>
           ) : deals.length > 0 ? (
             deals.map((deal) => (
-              <button
+              <Button variant="plain" size="auto"
                 key={deal.id}
                 type="button"
                 onClick={() => onSelect(deal)}
@@ -1843,7 +1843,7 @@ const DealLinkDialog = ({ open, onOpenChange, contactId, onSelect, saving }) => 
                   )}
                   <span className="font-mono text-gray-400">#{deal.id}</span>
                 </p>
-              </button>
+              </Button>
             ))
           ) : (
             !missingScopes && (
@@ -1961,7 +1961,7 @@ const QuoteLinkDialog = ({ open, onOpenChange, contactId, dealId, onSelect, savi
             </div>
           ) : quotes.length > 0 ? (
             quotes.map((quote) => (
-              <button
+              <Button variant="plain" size="auto"
                 key={quote.id}
                 type="button"
                 onClick={() => onSelect(quote)}
@@ -1979,7 +1979,7 @@ const QuoteLinkDialog = ({ open, onOpenChange, contactId, dealId, onSelect, savi
                   {quote.number && <span>{quote.number}</span>}
                   <span className="font-mono text-gray-400">#{quote.id}</span>
                 </p>
-              </button>
+              </Button>
             ))
           ) : (
             !missingScopes && (
@@ -2118,7 +2118,7 @@ const CalendarLinkDialog = ({ open, onOpenChange, clientEmail, onSelect, saving 
                   const attendees = formatGoogleCalendarAttendees(ev.attendees);
                   const attendeeCount = attendees.length;
                   return (
-                    <button
+                    <Button variant="plain" size="auto"
                       key={ev.id}
                       type="button"
                       onClick={() => onSelect(ev)}
@@ -2139,7 +2139,7 @@ const CalendarLinkDialog = ({ open, onOpenChange, clientEmail, onSelect, saving 
                           </span>
                         )}
                       </p>
-                    </button>
+                    </Button>
                   );
                 })
               ) : (

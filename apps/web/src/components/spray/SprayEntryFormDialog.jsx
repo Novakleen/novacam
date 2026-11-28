@@ -399,7 +399,7 @@ const SprayEntryFormDialog = ({
               />
             ) : (
               <div className="flex rounded-xl border border-border overflow-hidden p-1 bg-muted/40 gap-1">
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => handleClientSourceChange('app')}
                   className={cn(
@@ -411,8 +411,8 @@ const SprayEntryFormDialog = ({
                 >
                   <FolderKanban className="h-3.5 w-3.5" />
                   Projet app
-                </button>
-                <button
+                </Button>
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => handleClientSourceChange('companycam')}
                   className={cn(
@@ -424,7 +424,7 @@ const SprayEntryFormDialog = ({
                 >
                   <Building2 className="h-3.5 w-3.5" />
                   CompanyCam
-                </button>
+                </Button>
               </div>
             )}
 

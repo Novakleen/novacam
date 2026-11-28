@@ -162,13 +162,13 @@ export const ContactAssignmentDialog = ({ project, open, onOpenChange, onSuccess
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               onClick={() => setSearchQuery('')}
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           )}
         </div>
 
