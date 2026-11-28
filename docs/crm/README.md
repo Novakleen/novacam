@@ -17,7 +17,7 @@ Aucun nouvel écran ne doit y écrire.
 | 1.1 Socle et Paramètres | v1.27.0 | `supabase/migrations/20261128130849_crm_lot1_foundation.sql` |
 | 1.2 Contacts et entreprises | v1.28.0 | `supabase/migrations/20261128132946_crm_lot1_contacts.sql` |
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
-| 1.4 Devis | v1.30.0 | `supabase/migrations/20261128150000_crm_lot1_quotes.sql` |
+| 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
