@@ -21,7 +21,7 @@ const buttonVariants = cva(
 				link: 
           'text-primary underline-offset-4 hover:underline shadow-none hover:shadow-none active:scale-100',
 				plain:
-          'shadow-none hover:shadow-none active:scale-100 bg-transparent',
+          'shadow-none hover:shadow-none active:scale-100 bg-transparent text-[length:inherit] font-[inherit] justify-normal rounded-none disabled:pointer-events-auto focus-visible:ring-offset-0',
 			},
 			size: {
 				default: 'h-11 px-5 py-2',
