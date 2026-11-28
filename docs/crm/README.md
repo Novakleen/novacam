@@ -19,7 +19,8 @@ Aucun nouvel écran ne doit y écrire.
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
 | 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
 | 1.5 Cadences et modèles de messages (+ compléments 1.4) | v1.31.0 | `supabase/migrations/20261128145605_crm_lot1_cadences.sql` |
-| 1.6 Tableau de bord et alertes (+ retours recette 1.5) | v1.32.0 | `supabase/migrations/20261128151921_crm_lot1_dashboard.sql` (le préfixe changera à l'application) |
+| 1.6 Tableau de bord et alertes (+ retours recette 1.5) | v1.32.0 | `supabase/migrations/20261128151921_crm_lot1_dashboard.sql` |
+| 1.6.1 Contact réel depuis la fiche contact (TAC-9 / ACT-6) | v1.32.1 | `supabase/migrations/20261128154500_crm_lot1_contact_open_deals.sql` (le préfixe changera à l'application) |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
@@ -136,6 +137,15 @@ Additive, idempotente, `search_path` fixé, aucune table hors `crm_*` touchée, 
 - retours recette 1.5 : `revoke delete on crm_quotes from anon` ; expiration des devis à 00:15
   Bruxelles toute l'année (jobs `crm_quotes_expire_due` 23:15 UTC et
   `crm_quotes_expire_due_summer` 22:15 UTC, fonction idempotente).
+
+## Correctif 1.6.1
+
+`CREATE OR REPLACE` de `crm_activities_contact_touch` : un contact réel (note de contact, appel,
+e-mail, SMS, WhatsApp) loggé sur la fiche contact, **sans** `deal_id`, met aussi à jour
+`last_real_contact_at` de toutes les transactions **ouvertes** de ce contact (les retire des
+dormantes, remet le compteur F5 à zéro). Une reprise idempotente ne touche que cette colonne
+sur les transactions ouvertes, à partir des activités déjà sans `deal_id`. Même logique dans
+la couche mémoire (`touchRealContact`).
 
 ## Écrans 1.6
 

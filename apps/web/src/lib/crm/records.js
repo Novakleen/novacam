@@ -8,6 +8,7 @@ import { findContactDuplicates, isPhoneQuery, matchContact, phoneNeedle, searchT
 import { findCompanyDuplicates, matchCompany } from './companies.js';
 import { settingsFromRows } from './settings.js';
 import { isTtForbidden, maxFormulas, quoteDiscounts, storedQuoteAmount, validateDiscount } from './quotes.js';
+import { dealsTouchedByRealContact } from './alerts.js';
 import { addDays, todayIso } from './tasks.js';
 import { cadencePlan, cadenceTask, cadenceVars, fillMessage, pickTemplate } from './messages.js';
 
@@ -294,9 +295,12 @@ export function createMemoryRecords(seed) {
   // CA-ACT-6 (comme crm_activities_guard / crm_activities_contact_touch) : un contact réel remet le compteur à zéro.
   const touchRealContact = (a) => {
     if (!['note_contact', 'call', 'email', 'sms', 'whatsapp'].includes(a.kind)) return;
-    for (const row of [t.deals.find((d) => d.id === a.deal_id), t.contacts.find((c) => c.id === a.contact_id)]) {
+    const stamp = (row) => {
       if (row && (!row.last_real_contact_at || row.last_real_contact_at < a.occurred_at)) row.last_real_contact_at = a.occurred_at;
-    }
+    };
+    stamp(t.contacts.find((c) => c.id === a.contact_id));
+    const family = (stage) => t.lists.find((l) => l.list === 'stage' && l.code === stage)?.meta?.family || 'open';
+    for (const d of dealsTouchedByRealContact(t.deals, a, family)) stamp(d);
   };
   const logSystem = (meta, links) => insert('activities', { kind: 'system', origin: 'system', meta, author_id: userId, occurred_at: nowIso(), pinned: false, ...links });
   const withLinks = (d) => ({
