@@ -140,7 +140,6 @@
 				"src/components/ui/select.jsx",
 				"src/components/ui/separator.jsx",
 				"src/components/ui/sheet.jsx",
-				"src/components/ui/sidebar.jsx",
 				"src/components/ui/skeleton.jsx",
 				"src/components/ui/slider.jsx",
 				"src/components/ui/sonner.jsx",
