@@ -1,7 +1,7 @@
 // Dev-only fixture for /dev/crm-parametres: values are parsed from the migration seed,
 // so the preview never carries its own copy of the commercial parameters.
 // eslint-disable-next-line import/no-unresolved -- Vite ?raw suffix (dev-only fixture)
-import migrationSql from '../../../../../supabase/migrations/20261128140000_crm_lot1_foundation.sql?raw';
+import migrationSql from '../../../../../supabase/migrations/20261128130849_crm_lot1_foundation.sql?raw';
 
 const settingsSql = migrationSql.slice(migrationSql.indexOf('insert into public.crm_settings'));
 const listsSql = migrationSql.slice(

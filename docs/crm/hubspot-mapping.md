@@ -1,7 +1,7 @@
 # CRM lot 1 — correspondance HubSpot → Novacam (CA-IMP-4)
 
 Préparation seulement : **aucun import dans le lot 1**. Schéma livré par la migration
-`supabase/migrations/20261128140000_crm_lot1_foundation.sql` (v1.27.0, sous-lot 1.1).
+`supabase/migrations/20261128130849_crm_lot1_foundation.sql` (v1.27.0, sous-lot 1.1).
 
 ## Colonnes d'origine (§ 9.1)
 

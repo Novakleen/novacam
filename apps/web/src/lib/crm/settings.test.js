@@ -8,7 +8,7 @@ import {
 } from './settings.js';
 
 const migration = fs.readFileSync(
-  new URL('../../../../../supabase/migrations/20261128140000_crm_lot1_foundation.sql', import.meta.url),
+  new URL('../../../../../supabase/migrations/20261128130849_crm_lot1_foundation.sql', import.meta.url),
   'utf8',
 );
 
