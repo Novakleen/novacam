@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+const defaultTheme = require('tailwindcss/defaultTheme');
+
 module.exports = {
 	darkMode: ['class'],
 	content: [
@@ -50,6 +52,9 @@ module.exports = {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))',
 				},
+			},
+			fontFamily: {
+				sans: ['Inter Variable', 'Inter', ...defaultTheme.fontFamily.sans],
 			},
 			borderRadius: {
 				sm: 'var(--radius-sm)',
