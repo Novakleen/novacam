@@ -21,8 +21,10 @@ export function toCsv(rows, columns = csvColumns(rows)) {
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
-export function downloadCsv(filename, rows) {
-  const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' });
+/** `columns = 'plain'` : uniquement les clés des lignes (sans colonnes d'import). */
+export function downloadCsv(filename, rows, columns) {
+  const cols = columns === 'plain' ? [...new Set(rows.flatMap((r) => Object.keys(r)))] : columns;
+  const blob = new Blob([toCsv(rows, cols)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

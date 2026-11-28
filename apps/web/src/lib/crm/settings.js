@@ -71,6 +71,8 @@ export const SETTING_KEYS = [
   'won_stale_days',
   'cadence_closing',
   'insurance_policy',
+  'dashboard_baseline',
+  'dashboard_target_per_quote',
 ];
 
 export function settingsFromRows(rows = []) {
@@ -190,8 +192,9 @@ export function crmRoleFor(profileRole) {
   return null;
 }
 
+const BASELINE_LABELS = { value: 'Baseline', quotes: 'Devis de la cohorte', amount_ht: 'Montant HTVA', old_value: 'Ancienne définition' };
 const INTEGER_KEYS = ['default_validity_days', 'payment_delay_days', 'validity_alert_days', 'dormant_days', 'ready_unsent_hours', 'won_stale_days'];
-const DECIMAL_KEYS = ['measure_tolerance_pct', 'gutter_price_high', 'gutter_price_accessible', 'syndic_threshold_ht'];
+const DECIMAL_KEYS = ['measure_tolerance_pct', 'gutter_price_high', 'gutter_price_accessible', 'syndic_threshold_ht', 'dashboard_target_per_quote'];
 const toNumberOrNull = (v) => {
   const parsed = parseOptionalNumber(v);
   return parsed.error ? NaN : parsed.value;
@@ -246,6 +249,18 @@ export function normalizeSettingsDraft(draft) {
   }
 
   values.insurance_policy = String(draft.insurance_policy ?? '').trim() || null;
+
+  // Baseline du tableau de bord (CA-TDB-3) : saisie par l'admin, vide par défaut.
+  if ('dashboard_baseline' in draft) {
+    const b = draft.dashboard_baseline || {};
+    const baseline = { period: String(b.period ?? '').trim() || null };
+    for (const [k, integer] of [['value', false], ['quotes', true], ['amount_ht', false], ['old_value', false]]) {
+      const parsed = parseOptionalNumber(b[k], { integer });
+      if (parsed.error) errors.dashboard_baseline = `${BASELINE_LABELS[k]} : ${parsed.error}`;
+      else baseline[k] = parsed.value;
+    }
+    if (!errors.dashboard_baseline) values.dashboard_baseline = baseline;
+  }
 
   values.tt_proposal = {
     moment: draft.tt_proposal?.moment || PENDING,

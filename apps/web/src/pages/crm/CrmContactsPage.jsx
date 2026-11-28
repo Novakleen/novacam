@@ -9,6 +9,7 @@ import { shortDate } from '@/lib/crm/format';
 import RecordList from '@/components/crm/RecordList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { daysWithoutContact } from '@/lib/crm/alerts';
 import { contactDisplayName, formatPhone } from '@/lib/crm/contacts';
 import { ARCHIVE_OPTIONS } from '@/lib/crm/views';
 
@@ -43,6 +44,8 @@ const CrmContactsPage = () => {
     { key: 'language', label: 'Langue', value: (r) => (r.language || '').toUpperCase() },
     { key: 'source', label: 'Source', value: (r) => crm.label('source', r.source) },
     { key: 'owner', label: 'Owner', value: (r) => crm.profileName(r.owner_id) },
+    { key: 'last_activity', label: 'Dernière activité', value: (r) => (r.last_real_contact_at ? String(daysWithoutContact(r)) : ''),
+      render: (r) => (r.last_real_contact_at ? <span title="Jours depuis le dernier contact réel (note de contact, appel, e-mail, SMS, WhatsApp)">{daysWithoutContact(r)} j</span> : <span className="text-muted-foreground">—</span>) },
     { key: 'address', label: 'Adresse', value: (r) => [[r.street, r.street_number].filter(Boolean).join(' '), [r.postal_code, r.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') },
     { key: 'city', label: 'Commune', value: (r) => r.city || '' },
     { key: 'created_at', label: 'Créé le', value: (r) => shortDate(r.created_at) },
@@ -64,7 +67,7 @@ const CrmContactsPage = () => {
   return (
     <CrmShell title="Contacts" breadcrumb="CRM › Contacts"
       actions={<Button onClick={() => setCreateOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Nouveau contact</Button>}>
-      <RecordList object="contacts" columns={columns} defaultColumns={['name', 'email', 'phone', 'client_type', 'status', 'language', 'source', 'owner']}
+      <RecordList object="contacts" columns={columns} defaultColumns={['name', 'email', 'phone', 'client_type', 'status', 'language', 'source', 'owner', 'last_activity']}
         rows={rows} loading={loading} filters={filters} onFiltersChange={setFilters} filterControls={filterControls}
         rowHref={(r) => crm.path(`/contacts/${r.id}`)} exportName="contacts" emptyText="Aucun contact." />
       <ContactFormDialog open={createOpen} onOpenChange={setCreateOpen} onSaved={(c) => navigate(crm.path(`/contacts/${c.id}`))} />

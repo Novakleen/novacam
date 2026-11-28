@@ -12,10 +12,28 @@ const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
 const read = (suffix) => fs.readFileSync(new URL(fs.readdirSync(dir).find((f) => f.endsWith(suffix)), dir), 'utf8');
 const migration = read('_crm_lot1_foundation.sql');
 const cadences = read('_crm_lot1_cadences.sql');
-const LATER_KEYS = ['cadence_closing', 'insurance_policy']; // ajoutés par 1.5
+const dashboard = read('_crm_lot1_dashboard.sql');
+const KEYS_15 = ['cadence_closing', 'insurance_policy']; // ajoutés par 1.5
+const KEYS_16 = ['dashboard_baseline', 'dashboard_target_per_quote']; // ajoutés par 1.6
+const LATER_KEYS = [...KEYS_15, ...KEYS_16];
 
 test('CA-PAR-1: every § 11.1 parameter is seeded by the migrations', () => {
-  for (const key of SETTING_KEYS) assert.match(LATER_KEYS.includes(key) ? cadences : migration, new RegExp(`\\('${key}',`), key);
+  for (const key of SETTING_KEYS) assert.match(KEYS_15.includes(key) ? cadences : KEYS_16.includes(key) ? dashboard : migration, new RegExp(`\\('${key}',`), key);
+});
+
+test('1.6: dashboard baseline and target seeded EMPTY (no amount in the repo)', () => {
+  const seeded = {};
+  for (const [, key, value] of dashboard.matchAll(/\('(dashboard_[a-z_]+)', '([^']*)'\)/g)) seeded[key] = JSON.parse(value);
+  assert.equal(seeded.dashboard_target_per_quote, null);
+  assert.deepEqual(Object.values(seeded.dashboard_baseline), [null, null, null, null, null]);
+  assert.doesNotMatch(dashboard, /\d\s?€|310|293|119[ .]?098/);
+});
+
+test('1.6: baseline entered by the admin is normalized; invalid numbers rejected', () => {
+  const ok = normalizeSettingsDraft({ dashboard_baseline: { value: '12,5', quotes: '10', amount_ht: '', period: ' P ', old_value: null } });
+  assert.deepEqual(ok.values.dashboard_baseline, { period: 'P', value: 12.5, quotes: 10, amount_ht: null, old_value: null });
+  assert.ok(normalizeSettingsDraft({ dashboard_baseline: { quotes: '1.5' } }).errors.dashboard_baseline);
+  assert.equal(normalizeSettingsDraft({ dashboard_target_per_quote: '' }).values.dashboard_target_per_quote, null);
 });
 
 test('1.5: syndic cadence prefilled, insurance policy seeded', () => {

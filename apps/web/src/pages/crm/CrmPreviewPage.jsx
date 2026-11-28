@@ -14,8 +14,11 @@ import CrmQuotePage from '@/pages/crm/CrmQuotePage';
 import CrmQuotePreviewPage from '@/pages/crm/CrmQuotePreviewPage';
 import CrmQuotesPage from '@/pages/crm/CrmQuotesPage';
 import CrmTemplatesPage from '@/pages/crm/CrmTemplatesPage';
+import CrmQuoteDossierPage from '@/pages/crm/CrmQuoteDossierPage';
+import CrmFollowUpsPage from '@/pages/crm/CrmFollowUpsPage';
+import CrmDashboardPage from '@/pages/crm/CrmDashboardPage';
 
-/** Aperçu dev des écrans 01 à 10 et 12 sur données fictives en mémoire (aucun appel Supabase). */
+/** Aperçu dev des écrans 01 à 16 sur données fictives en mémoire (aucun appel Supabase). */
 const CrmPreviewPage = () => {
   // ?as=p2 : vue « commercial » (non admin) pour vérifier les écrans en lecture seule.
   const [params] = useSearchParams();
@@ -33,6 +36,9 @@ const CrmPreviewPage = () => {
         <Route path="devis" element={<CrmQuotesPage />} />
         <Route path="devis/:id" element={<CrmQuotePage />} />
         <Route path="devis/:id/apercu" element={<CrmQuotePreviewPage />} />
+        <Route path="devis/:id/dossier" element={<CrmQuoteDossierPage />} />
+        <Route path="relances" element={<CrmFollowUpsPage />} />
+        <Route path="tableau-de-bord" element={<CrmDashboardPage />} />
         <Route path="modeles" element={<CrmTemplatesPage />} />
         <Route path="parametres" element={<CrmSettingsPage preview={PREVIEW_CRM_SETTINGS} />} />
         <Route path="*" element={<Navigate to="contacts" replace />} />
