@@ -91,7 +91,7 @@ const NodeEditDialog = ({ open, onOpenChange, node, locked = false, lang, onDone
                 <Label>{t('fleet.node.icon')}</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(NODE_ICONS).map(([key, Icon]) => (
-                    <button
+                    <Button variant="plain" size="auto"
                       key={key}
                       type="button"
                       onClick={() => set('icon', form.icon === key ? '' : key)}
@@ -100,7 +100,7 @@ const NodeEditDialog = ({ open, onOpenChange, node, locked = false, lang, onDone
                       aria-label={key}
                     >
                       <Icon className="h-4 w-4" />
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Truck, Warehouse } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fmtL, DEFAULT_PRODUCT_COLOR } from '@/lib/fleet/api';
+import { Button } from '@/components/ui/button';
 
 export const NAVY = '#0b1f4d';
 export const YELLOW = '#facc15';
@@ -94,7 +95,7 @@ export const BigGauge = ({ label, color, stock, thresholdLabel, children }) => {
 };
 
 export const Pill = ({ active, onClick, children, icon: Icon, badge }) => (
-  <button
+  <Button variant="plain" size="auto"
     type="button"
     onClick={onClick}
     className={cn(
@@ -112,7 +113,7 @@ export const Pill = ({ active, onClick, children, icon: Icon, badge }) => (
         {badge}
       </span>
     ) : null}
-  </button>
+  </Button>
 );
 
 export const Avatarish = ({ initials, className }) => (
@@ -142,7 +143,7 @@ export const SectionCard = ({ title, icon: Icon, action, children, className }) 
 );
 
 export const RoundAction = ({ icon: Icon, label, onClick, variant = 'default', disabled }) => (
-  <button
+  <Button variant="plain" size="auto"
     type="button"
     onClick={onClick}
     disabled={disabled}
@@ -158,7 +159,7 @@ export const RoundAction = ({ icon: Icon, label, onClick, variant = 'default', d
       <Icon className="h-6 w-6" />
     </span>
     <span className="text-xs font-semibold text-center leading-tight max-w-[5.5rem]">{label}</span>
-  </button>
+  </Button>
 );
 
 export const COND_STYLES = {

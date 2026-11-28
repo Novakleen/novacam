@@ -136,7 +136,7 @@ const ProjectTagManager = ({ project, open, onOpenChange, onSuccess }) => {
             </p>
             <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-1">
               {allTags.map((tag) => (
-                <button
+                <Button variant="plain" size="auto"
                   key={tag.id}
                   onClick={() => handleToggleTag(tag.id)}
                   className={`px-3 py-1 rounded-full text-sm transition-colors border ${
@@ -147,7 +147,7 @@ const ProjectTagManager = ({ project, open, onOpenChange, onSuccess }) => {
                 >
                   <TagIcon className="inline h-3 w-3 mr-1" />
                   {tag.name}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

@@ -548,14 +548,14 @@ const ProjectDetailPage = () => {
       <div className="max-w-[1400px] mx-auto pb-28 md:pb-10">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3 mb-6">
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={() => navigate('/dashboard')}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Projets
-          </button>
+          </Button>
 
           <div className="flex items-center gap-1">
             <Button
@@ -633,13 +633,13 @@ const ProjectDetailPage = () => {
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight leading-tight">
               {project.name}
             </h1>
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               onClick={openInGoogleMaps}
               className="mt-1 text-sm text-blue-600 hover:underline text-left line-clamp-2"
             >
               {project.full_address || project.address || '—'}
-            </button>
+            </Button>
 
             <div className="flex flex-wrap items-center gap-2 mt-3">
               <Badge className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 text-[11px] font-semibold uppercase tracking-wide border px-2 py-0.5">
@@ -656,14 +656,14 @@ const ProjectDetailPage = () => {
                   {tag}
                 </span>
               ))}
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 onClick={() => setShowTagManager(true)}
                 className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Tags
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -855,14 +855,14 @@ const ProjectDetailPage = () => {
             <SidebarCard
               title={t('project.contact')}
               action={
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setShowChangeContactDialog(true)}
                   className="h-7 w-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
                   title={hubspotContact ? t('project.change') : t('project.assign')}
                 >
                   {hubspotContact ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-4 w-4" />}
-                </button>
+                </Button>
               }
             >
               {hubspotContact ? (
@@ -951,13 +951,13 @@ const ProjectDetailPage = () => {
               <SidebarCard
                 title={t('project.description')}
                 action={
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={() => setShowEdit(true)}
                     className="h-7 w-7 rounded-full flex items-center justify-center text-blue-600 hover:bg-blue-50"
                   >
                     <Plus className="h-4 w-4" />
-                  </button>
+                  </Button>
                 }
               >
                 <p className="text-sm text-gray-400">Aucune description.</p>

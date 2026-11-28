@@ -184,7 +184,7 @@ const QuickPhotoUpload = ({ projectId, open, onOpenChange, onSuccess, initialMod
                     )}
                     <span className="truncate max-w-[200px]">{file.name}</span>
                   </div>
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     onClick={() => setFiles(files.filter((_, i) => i !== idx))}
                     disabled={uploading}
@@ -192,7 +192,7 @@ const QuickPhotoUpload = ({ projectId, open, onOpenChange, onSuccess, initialMod
                     aria-label={t('common.delete')}
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

@@ -101,7 +101,7 @@ const NodeSheet = ({ node, tree, tickets, isAdmin, canAct, canMove = canAct, lan
   };
 
   const ticketRow = (tk) => (
-    <button
+    <Button variant="plain" size="auto"
       key={tk.id}
       type="button"
       onClick={() => onTicket(tk)}
@@ -118,7 +118,7 @@ const NodeSheet = ({ node, tree, tickets, isAdmin, canAct, canMove = canAct, lan
         </span>
       </span>
       <ChevronRight className="h-4 w-4 text-gray-400" />
-    </button>
+    </Button>
   );
 
   return (

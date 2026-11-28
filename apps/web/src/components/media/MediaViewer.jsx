@@ -6,6 +6,7 @@ import { Camera, ChevronDown, Download, ImagePlus, MapPin, PenLine, Trash2 } fro
 import { useTranslation } from 'react-i18next';
 import { IMAGE_LIMITS, computeLongEdgeSize, extensionFromUrl } from '@/lib/imageSizes';
 import { formatCaptureDateTimeShort } from '@/lib/mediaDates';
+import { Button } from '@/components/ui/button';
 
 const VIEWER_CSS = `
 .novacam-viewer {
@@ -129,7 +130,7 @@ const InfoPanel = ({ slide, language, open, onToggle }) => {
       onPointerDown={(event) => event.stopPropagation()}
       data-testid="media-info"
     >
-      <button
+      <Button variant="plain" size="auto"
         type="button"
         className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-white/80"
         onClick={onToggle}
@@ -137,7 +138,7 @@ const InfoPanel = ({ slide, language, open, onToggle }) => {
       >
         <span>{open ? t('media.viewerInfoHide') : t('media.viewerInfoShow')}</span>
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
+      </Button>
       {open && (
         <dl className="space-y-3 px-4 pb-4">
           <InfoRow label={t('media.viewerAuthor')}>{author || '—'}</InfoRow>
@@ -242,7 +243,7 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
       toolbar={{
         buttons: [
           current?.file_type !== 'video' && onTakeAfter ? (
-            <button
+            <Button variant="plain" size="auto"
               key="take-after"
               type="button"
               className="yarl__button"
@@ -253,10 +254,10 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
               }}
             >
               <Camera className="h-6 w-6" />
-            </button>
+            </Button>
           ) : null,
           current?.file_type !== 'video' && onChooseAfter ? (
-            <button
+            <Button variant="plain" size="auto"
               key="choose-after"
               type="button"
               className="yarl__button"
@@ -267,10 +268,10 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
               }}
             >
               <ImagePlus className="h-6 w-6" />
-            </button>
+            </Button>
           ) : null,
           current?.file_type !== 'video' && onAnnotate ? (
-            <button
+            <Button variant="plain" size="auto"
               key="annotate"
               type="button"
               className="yarl__button"
@@ -281,9 +282,9 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
               }}
             >
               <PenLine className="h-6 w-6" />
-            </button>
+            </Button>
           ) : null,
-          <button
+          <Button variant="plain" size="auto"
             key="download"
             type="button"
             className="yarl__button"
@@ -291,9 +292,9 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
             onClick={handleDownload}
           >
             <Download className="h-6 w-6" />
-          </button>,
+          </Button>,
           onDelete ? (
-            <button
+            <Button variant="plain" size="auto"
               key="delete"
               type="button"
               className="yarl__button"
@@ -304,7 +305,7 @@ const MediaViewer = ({ media, allMedia, onClose, onDelete, onTakeAfter, onChoose
               }}
             >
               <Trash2 className="h-6 w-6" />
-            </button>
+            </Button>
           ) : null,
           'close',
         ].filter(Boolean),

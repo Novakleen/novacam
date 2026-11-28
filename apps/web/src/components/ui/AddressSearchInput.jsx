@@ -3,6 +3,7 @@ import { Loader2, MapPin, Search, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import useAddressSearch from '@/hooks/useAddressSearch';
+import { Button } from '@/components/ui/button';
 
 /**
  * A search input component that integrates with the OpenStreetMap Nominatim API.
@@ -127,7 +128,7 @@ const AddressSearchInput = ({
           id="address-listbox"
         >
           {suggestions.map((item, index) => (
-            <button
+            <Button variant="plain" size="auto"
               key={index}
               type="button"
               onClick={() => handleSelect(item)}
@@ -136,7 +137,7 @@ const AddressSearchInput = ({
             >
               <MapPin className="h-4 w-4 mt-0.5 text-gray-400 shrink-0" />
               <span className="line-clamp-2">{item.display_name}</span>
-            </button>
+            </Button>
           ))}
           <div className="px-2 py-1 text-[10px] text-gray-400 text-right border-t dark:border-gray-700">
             Search via OpenStreetMap

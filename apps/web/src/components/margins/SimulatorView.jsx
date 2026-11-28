@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { formatEntryMonth, formatHours, formatKm, formatMoney, formatPct } from '@/lib/margin/format';
 import HourLinesEditor from './HourLinesEditor';
 import MaPercentBadge from './MaPercentBadge';
+import { Button } from '@/components/ui/button';
 
 /**
  * v1.13.0 presentational « Simulateur » (no data access) — used by SimulatorTab and by
@@ -151,7 +152,7 @@ const SimulatorView = ({
 
         <Section title={t('margins.sim.sectionTeam')} icon={Users}>
           <div className="inline-flex rounded-full border border-gray-200 dark:border-gray-700 p-0.5">
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               onClick={() => onHoursMode?.('simple')}
               className={cn(
@@ -161,8 +162,8 @@ const SimulatorView = ({
               aria-pressed={!linesMode}
             >
               {t('margins.sim.hoursSimple')}
-            </button>
-            <button
+            </Button>
+            <Button variant="plain" size="auto"
               type="button"
               onClick={() => onHoursMode?.('lines')}
               className={cn(
@@ -172,7 +173,7 @@ const SimulatorView = ({
               aria-pressed={linesMode}
             >
               {t('margins.sim.hoursLines')}
-            </button>
+            </Button>
           </div>
           {linesMode ? (
             <HourLinesEditor
@@ -187,7 +188,7 @@ const SimulatorView = ({
             {profiles.map((p) => {
               const on = techIds.includes(p.id);
               return (
-                <button
+                <Button variant="plain" size="auto"
                   key={p.id}
                   type="button"
                   onClick={() => toggleTech(p.id)}
@@ -198,7 +199,7 @@ const SimulatorView = ({
                   aria-pressed={on}
                 >
                   {(p.full_name || p.email || '—').trim()}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -323,14 +324,14 @@ const SimulatorView = ({
                 onChange={(e) => setLine('productLines', i, { liters: e.target.value })}
                 aria-label={t('margins.sim.liters')}
               />
-              <button type="button" className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-500" onClick={() => removeLine('productLines', i)} aria-label={t('common.delete')}>
+              <Button variant="plain" size="auto" type="button" className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-500" onClick={() => removeLine('productLines', i)} aria-label={t('common.delete')}>
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ))}
-          <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set('productLines', [...form.productLines, { product: '', liters: '' }])}>
+          <Button variant="plain" size="auto" type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set('productLines', [...form.productLines, { product: '', liters: '' }])}>
             <Plus className="h-4 w-4" /> {t('margins.sim.addProduct')}
-          </button>
+          </Button>
         </Section>
 
         <Section title={t('margins.sim.sectionExtras')}>
@@ -348,21 +349,21 @@ const SimulatorView = ({
                 onChange={(e) => setLine('extras', i, { amount: e.target.value })}
                 aria-label={t('margins.sim.extraAmount')}
               />
-              <button type="button" className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-500" onClick={() => removeLine('extras', i)} aria-label={t('common.delete')}>
+              <Button variant="plain" size="auto" type="button" className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-500" onClick={() => removeLine('extras', i)} aria-label={t('common.delete')}>
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set('extras', [...form.extras, { label: '', amount: '' }])}>
+            <Button variant="plain" size="auto" type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set('extras', [...form.extras, { label: '', amount: '' }])}>
               <Plus className="h-4 w-4" /> {t('margins.sim.addExtra')}
-            </button>
-            <button type="button" className="text-xs font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-2.5 h-7" onClick={() => set('extras', [...form.extras, { label: t('margins.sim.hotelPreset'), amount: '' }])}>
+            </Button>
+            <Button variant="plain" size="auto" type="button" className="text-xs font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-2.5 h-7" onClick={() => set('extras', [...form.extras, { label: t('margins.sim.hotelPreset'), amount: '' }])}>
               {t('margins.sim.hotelPreset')}
-            </button>
-            <button type="button" className="text-xs font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-2.5 h-7" onClick={() => set('extras', [...form.extras, { label: t('margins.sim.liftPreset'), amount: '' }])}>
+            </Button>
+            <Button variant="plain" size="auto" type="button" className="text-xs font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-2.5 h-7" onClick={() => set('extras', [...form.extras, { label: t('margins.sim.liftPreset'), amount: '' }])}>
               {t('margins.sim.liftPreset')}
-            </button>
+            </Button>
           </div>
         </Section>
 
@@ -393,9 +394,9 @@ const SimulatorView = ({
         <div className="rounded-2xl border border-gray-100 dark:border-gray-800 p-4 space-y-1 bg-white dark:bg-gray-900">
           <div className="flex items-center justify-between gap-2 pb-2">
             <p className="text-xs font-bold uppercase tracking-widest text-gray-400">{t('margins.sim.result')}</p>
-            <button type="button" onClick={onReset} className="inline-flex items-center gap-1 rounded-full border border-gray-200 dark:border-gray-700 px-3 h-8 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-800">
+            <Button variant="plain" size="auto" type="button" onClick={onReset} className="inline-flex items-center gap-1 rounded-full border border-gray-200 dark:border-gray-700 px-3 h-8 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-800">
               <RotateCcw className="h-3.5 w-3.5" /> {t('margins.sim.reset')}
-            </button>
+            </Button>
           </div>
           {onSave && (
             <div className="space-y-2 pb-2">
@@ -409,33 +410,33 @@ const SimulatorView = ({
                 />
               </label>
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   disabled={saving}
                   onClick={onSave}
                   className="inline-flex items-center gap-1 rounded-full bg-primary text-white px-3 h-8 text-xs font-semibold disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" /> {t('margins.sim.save')}
-                </button>
+                </Button>
                 {editingId && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     disabled={saving}
                     onClick={onSaveNew}
                     className="inline-flex items-center gap-1 rounded-full border border-gray-200 dark:border-gray-700 px-3 h-8 text-xs font-semibold disabled:opacity-60"
                   >
                     {t('margins.sim.saveNew')}
-                  </button>
+                  </Button>
                 )}
                 {editingId && onDelete && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     disabled={saving}
                     onClick={onDelete}
                     className="inline-flex items-center gap-1 rounded-full border border-red-200 text-red-600 px-3 h-8 text-xs font-semibold disabled:opacity-60"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> {t('margins.sim.delete')}
-                  </button>
+                  </Button>
                 )}
               </div>
               {editingId && <p className="text-[11px] text-muted-foreground">{t('margins.sim.editing')}</p>}

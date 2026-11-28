@@ -172,7 +172,7 @@ const LocationDetail = ({ location, van, index, data, isAdmin, canEdit, moves, o
                       </Button>
                     </span>
                   ) : (
-                    <button
+                    <Button variant="plain" size="auto"
                       type="button"
                       disabled={!isAdmin}
                       className={cn('text-left', isAdmin && 'underline decoration-dotted')}
@@ -183,18 +183,18 @@ const LocationDetail = ({ location, van, index, data, isAdmin, canEdit, moves, o
                     >
                       {t('fleet.threshold', { litres: fmtL(stock.min) })}
                       {stock.override != null && ` (${t('fleet.override')})`}
-                    </button>
+                    </Button>
                   )
                 }
               >
                 {canEdit && (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     className="font-semibold text-blue-700 dark:text-blue-300"
                     onClick={() => openMove('transfer', p.slug)}
                   >
                     {t('fleet.actions.refill')}
-                  </button>
+                  </Button>
                 )}
               </BigGauge>
             );
@@ -244,7 +244,7 @@ const LocationDetail = ({ location, van, index, data, isAdmin, canEdit, moves, o
           )}
           {history.length > 0 && (
             <div>
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
                 className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 dark:text-gray-300"
                 onClick={() => setHistoryOpen((o) => !o)}
@@ -252,7 +252,7 @@ const LocationDetail = ({ location, van, index, data, isAdmin, canEdit, moves, o
                 <History className="h-4 w-4" />
                 {t('fleet.history', { count: history.length })}
                 <ChevronDown className={cn('h-4 w-4 transition-transform', historyOpen && 'rotate-180')} />
-              </button>
+              </Button>
               {historyOpen && (
                 <ol className="mt-2 space-y-1.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
                   {history.map((a) => (

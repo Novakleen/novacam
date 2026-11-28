@@ -2,6 +2,7 @@ import React from 'react';
 import { History, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatMoney, formatPct } from '@/lib/margin/format';
+import { Button } from '@/components/ui/button';
 
 const inputCls =
   'h-10 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
@@ -50,7 +51,7 @@ const SimulatorHistory = ({ t, lang = 'fr', rows = [], query, onQuery, loading, 
             const active = editingId && row.id === editingId;
             return (
               <li key={row.id}>
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => onOpen(row.id)}
                   className={cn(
@@ -71,7 +72,7 @@ const SimulatorHistory = ({ t, lang = 'fr', rows = [], query, onQuery, loading, 
                     <span className="block text-sm font-bold tabular-nums">{formatPct(row.ma_pct)}</span>
                     <span className="block text-[11px] text-muted-foreground tabular-nums">{formatMoney(row.ca_ht)}</span>
                   </span>
-                </button>
+                </Button>
               </li>
             );
           })}

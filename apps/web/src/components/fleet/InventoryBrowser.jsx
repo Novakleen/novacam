@@ -138,7 +138,7 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
           className="flex-1 min-w-0 rounded-2xl"
           overClassName="ring-4 ring-yellow-300"
         >
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={() => openNode(c)}
             className={cn(
@@ -163,10 +163,10 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
               worst !== 'ok' && !(c.kind === 'caisse' && crateMissing > 0 && worst === 'missing') && <CondPill condition={worst} label={t(`fleet.cond.${worst}`)} className="shrink-0" />
             )}
             {isContainer(c) && <ChevronRight className="h-4 w-4 text-gray-400 shrink-0" />}
-          </button>
+          </Button>
         </DropTarget>
         {canAct && locked && (
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             disabled={missingBusy === c.id}
             onClick={() => toggleMissing(c)}
@@ -179,10 +179,10 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
             title={missingQ > 0 ? t('fleet.crate.markFound') : t('fleet.crate.markMissing')}
           >
             {missingQ > 0 ? <PackageCheck className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}
-          </button>
+          </Button>
         )}
         {canAct && reportable && (
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={() => openDialog('report', c)}
             className={cn('shrink-0 rounded-2xl bg-yellow-400 text-[#0b1f4d] flex items-center justify-center active:scale-95', nested ? 'h-10 w-10' : 'h-12 w-12')}
@@ -190,7 +190,7 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
             title={t('fleet.report.cta')}
           >
             <AlertTriangle className="h-5 w-5" />
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -238,7 +238,7 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
             const worst = tree.worst(z.id);
             return (
               <DropTarget key={z.id} nodeId={z.id} scope="chip" disabled={!dragId} className="rounded-full" overClassName="ring-4 ring-yellow-300">
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   onClick={() => setCwd(z.id)}
                   className={cn(
@@ -248,7 +248,7 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
                 >
                   {worst !== 'ok' && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: worst === 'broken' ? '#ef4444' : worst === 'missing' ? '#9ca3af' : '#eab308' }} />}
                   {nodeName(z, lang)}
-                </button>
+                </Button>
               </DropTarget>
             );
           })}
@@ -261,14 +261,14 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
           <React.Fragment key={p.id}>
             {i > 0 && <ChevronRight className="h-4 w-4 text-gray-400 shrink-0" />}
             <DropTarget nodeId={p.id} scope="crumb" disabled={!dragId || p.kind === 'van'} className="shrink-0 rounded-full" overClassName="ring-4 ring-yellow-300">
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               onClick={() => setCwd(p.id)}
               className={cn('shrink-0 rounded-full px-2.5 h-8 inline-flex items-center gap-1', i === path.length - 1 ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800')}
             >
               {i === 0 && <Home className="h-3.5 w-3.5" />}
               {nodeName(p, lang)}
-            </button>
+            </Button>
             </DropTarget>
           </React.Fragment>
         ))}
@@ -300,13 +300,13 @@ const InventoryBrowser = ({ root, tree, isAdmin, canAct, canEditPlan = false, la
       )}
 
       <div className="flex items-center gap-2 flex-wrap">
-        <button
+        <Button variant="plain" size="auto"
           type="button"
           onClick={() => setIssuesOnly((v) => !v)}
           className={cn('rounded-full px-3 h-9 text-xs font-bold border', issuesOnly ? 'bg-red-600 border-red-600 text-white' : 'border-gray-200 dark:border-gray-700')}
         >
           {t('fleet.inv.issuesOnly')} {issueCount > 0 && `(${issueCount})`}
-        </button>
+        </Button>
         <div className="flex-1" />
         {canAct && current.kind !== 'van' && current.kind !== 'caisse' && isContainer(current) && (
           <Button size="sm" variant="outline" className="rounded-full" onClick={() => openDialog('edit', { parent: current })}>

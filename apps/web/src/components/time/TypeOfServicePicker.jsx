@@ -258,7 +258,7 @@ const TypeOfServicePicker = ({
                 <div className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium">
                   {name}
                 </div>
-                <button
+                <Button variant="plain" size="auto"
                   type="button"
                   className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
                   onClick={() => removeService(svc.value)}
@@ -266,29 +266,29 @@ const TypeOfServicePicker = ({
                   aria-label={t('time.tosRemoveOne', { name })}
                 >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             );
           })}
           {selectedServices.length > 1 && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className="text-[11px] text-primary hover:underline px-1"
               onClick={clearAll}
               disabled={disabled}
             >
               {t('time.tosClearAll')}
-            </button>
+            </Button>
           )}
           {selectedServices.length === 1 && (
-            <button
+            <Button variant="plain" size="auto"
               type="button"
               className="text-[11px] text-primary hover:underline px-1"
               onClick={clearAll}
               disabled={disabled}
             >
               {t('time.tosClearOne')}
-            </button>
+            </Button>
           )}
         </div>
       )}

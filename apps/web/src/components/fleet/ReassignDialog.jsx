@@ -52,7 +52,7 @@ const ReassignDialog = ({ open, onOpenChange, van, currentUserId, profiles, onDo
   };
 
   const Option = ({ id, children }) => (
-    <button
+    <Button variant="plain" size="auto"
       type="button"
       onClick={() => setUserId(id)}
       className={cn(
@@ -62,7 +62,7 @@ const ReassignDialog = ({ open, onOpenChange, van, currentUserId, profiles, onDo
       style={userId === id ? { backgroundColor: NAVY } : undefined}
     >
       {children}
-    </button>
+    </Button>
   );
 
   return (

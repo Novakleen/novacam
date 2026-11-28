@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHubSpotContacts } from '@/hooks/useHubSpotContacts';
+import { Button } from '@/components/ui/button';
 
 const inputCls =
   'h-10 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
@@ -46,13 +47,13 @@ const SimulatorSource = ({
       {form.hubspotContactId ? (
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold min-w-0 flex-1 truncate">{contactLabel}</p>
-          <button
+          <Button variant="plain" size="auto"
             type="button"
             onClick={onClearContact}
             className="h-8 px-2 inline-flex items-center gap-1 rounded-lg text-xs font-semibold text-gray-500 hover:bg-white dark:hover:bg-gray-800"
           >
             <X className="h-3.5 w-3.5" /> {t('margins.sim.contactClear')}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="relative">
@@ -83,7 +84,7 @@ const SimulatorSource = ({
                 const last = contact.last_name || contact.lastname || '';
                 const name = `${first} ${last}`.trim() || contact.email || contact.id;
                 return (
-                  <button
+                  <Button variant="plain" size="auto"
                     key={contact.id}
                     type="button"
                     className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-900 text-sm"
@@ -96,7 +97,7 @@ const SimulatorSource = ({
                   >
                     <span className="font-medium">{name}</span>
                     {contact.email && <span className="block text-[11px] text-muted-foreground truncate">{contact.email}</span>}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -148,9 +149,9 @@ const SimulatorSource = ({
       {form.projectId && (
         <p className={cn('text-[11px] text-muted-foreground flex items-center gap-2')}>
           <span>{t('margins.sim.linkedProject', { name: form.projectName || form.projectId })}</span>
-          <button type="button" className="underline" onClick={onClearProject}>
+          <Button variant="plain" size="auto" type="button" className="underline" onClick={onClearProject}>
             {t('margins.sim.linkedProjectClear')}
-          </button>
+          </Button>
         </p>
       )}
     </div>

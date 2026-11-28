@@ -480,12 +480,12 @@ const MapPage = () => {
                       {/* Drag Handle Indicator */}
                       <div className="absolute top-2 left-1/2 -translate-x-1/2 w-12 h-1 bg-gray-200 dark:bg-gray-700 rounded-full" />
                       
-                      <button 
+                      <Button variant="plain" size="auto" 
                         onClick={() => setSelectedProject(null)}
                         className="absolute top-4 right-4 p-2 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500"
                       >
                          <X className="h-4 w-4" />
-                      </button>
+                      </Button>
                       
                       <div className="flex gap-4 mt-2">
                          <div className="h-20 w-20 rounded-xl bg-gray-200 shrink-0 overflow-hidden border border-gray-100 dark:border-gray-700">

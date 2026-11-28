@@ -24,6 +24,7 @@ import TresoSubnav from '@/components/treso/TresoSubnav';
 import { buildCashflow } from '@/lib/treso/cashflow';
 import { loadForecastInput } from '@/lib/treso/forecast';
 import { formatDay, formatDayLong, formatEuro } from '@/lib/treso/screen';
+import { Button } from '@/components/ui/button';
 
 const ICONS = {
   fuel: Fuel,
@@ -155,7 +156,7 @@ const TresoDashboardPage = ({ preview = null }) => {
                 </div>
                 <div className="inline-flex rounded-full bg-neutral-100 p-1 dark:bg-neutral-800" role="group" aria-label={t('treso.historyTitle')}>
                   {['week', 'month'].map((key) => (
-                    <button
+                    <Button variant="plain" size="auto"
                       key={key}
                       type="button"
                       aria-pressed={grain === key}
@@ -167,7 +168,7 @@ const TresoDashboardPage = ({ preview = null }) => {
                       }`}
                     >
                       {t(key === 'week' ? 'treso.grainWeek' : 'treso.grainMonth')}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
