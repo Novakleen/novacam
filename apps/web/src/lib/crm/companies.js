@@ -88,3 +88,30 @@ export function matchCompany(company, filters = {}) {
   }
   return true;
 }
+
+/**
+ * Colonnes de la liste des entreprises : nombre de contacts, de transactions et € signés HTVA.
+ * Une transaction compte pour l'entreprise si elle y est rattachée ou si son contact y est lié
+ * (même règle que la fiche entreprise, CA-ENT-3).
+ */
+export function companyAggregates(links, deals, stageFamily) {
+  const contactsBy = {};
+  const companiesOfContact = {};
+  for (const l of links) {
+    (contactsBy[l.company_id] ||= new Set()).add(l.contact_id);
+    (companiesOfContact[l.contact_id] ||= new Set()).add(l.company_id);
+  }
+  const out = {};
+  const row = (id) => (out[id] ||= { contacts: contactsBy[id]?.size || 0, deals: 0, signed: 0 });
+  for (const id of Object.keys(contactsBy)) row(id);
+  for (const d of deals) {
+    const ids = new Set(companiesOfContact[d.contact_id] || []);
+    if (d.company_id) ids.add(d.company_id);
+    for (const id of ids) {
+      const r = row(id);
+      r.deals += 1;
+      if (stageFamily(d.stage) === 'won' && !d.is_test) r.signed += Number(d.amount_ht || 0);
+    }
+  }
+  return out;
+}

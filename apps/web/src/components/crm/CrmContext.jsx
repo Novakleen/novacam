@@ -12,13 +12,13 @@ export const CrmProvider = ({ records = null, base = '/crm', children }) => {
     if (!supabaseRecords) supabaseRecords = createSupabaseRecords();
     return supabaseRecords;
   }, [records]);
-  const [state, setState] = useState({ loading: true, error: null, lists: [], profiles: [], userId: null });
+  const [state, setState] = useState({ loading: true, error: null, lists: [], profiles: [], userId: null, settings: {} });
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.getLists(), api.getProfiles(), api.currentUserId()])
-      .then(([lists, profiles, userId]) => {
-        if (!cancelled) setState({ loading: false, error: null, lists: lists || [], profiles: profiles || [], userId });
+    Promise.all([api.getLists(), api.getProfiles(), api.currentUserId(), api.getSettings().catch(() => ({}))])
+      .then(([lists, profiles, userId, settings]) => {
+        if (!cancelled) setState({ loading: false, error: null, lists: lists || [], profiles: profiles || [], userId, settings: settings || {} });
       })
       .catch((error) => {
         console.error(error);
@@ -45,6 +45,8 @@ export const CrmProvider = ({ records = null, base = '/crm', children }) => {
       /** Valeurs actives d'une liste fermée, pour un sélecteur. */
       options: (list) => (byList[list] || []).filter((r) => r.active && !r.meta?.import_only).map((r) => ({ value: r.code, label: r.label })),
       /** Codes autorisés (validation), y compris inactifs déjà saisis. */
+      rows: (list) => (byList[list] || []).filter((r) => r.active && !r.meta?.import_only),
+      row: (list, code) => (byList[list] || []).find((r) => r.code === code) || null,
       codes: (list) => (byList[list] || []).map((r) => r.code),
       label: (list, code) => (byList[list] || []).find((r) => r.code === code)?.label ?? code ?? '',
       stageFamily: (code) => (byList.stage || []).find((r) => r.code === code)?.meta?.family ?? 'open',

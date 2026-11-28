@@ -40,3 +40,11 @@ export const ARCHIVE_OPTIONS = [
   { value: 'only', label: 'Archivés' },
   { value: 'all', label: 'Actifs et archivés' },
 ];
+
+/** Recherche locale (listes liées, CA-REC-5) : chaque mot doit apparaître dans un des champs. */
+export function matchesText(query, fields) {
+  const terms = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const hay = fields.map((f) => String(f ?? '').toLowerCase()).join(' ');
+  return terms.every((t) => hay.includes(t));
+}

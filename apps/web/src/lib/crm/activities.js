@@ -85,9 +85,19 @@ export const canEditActivity = (activity) => activity.kind !== 'system';
 const STAGE_EVENT = (meta, stageLabel) => `Étape : ${stageLabel(meta.from)} → ${stageLabel(meta.to)}`;
 
 /** Texte d'un événement système. */
-export function systemEventText(activity, stageLabel = (s) => s) {
+export function systemEventText(activity, stageLabel = (s) => s, lossLabel = (s) => s) {
   const meta = activity.meta || {};
-  if (meta.event === 'stage_change') return STAGE_EVENT(meta, stageLabel);
+  if (meta.event === 'stage_change') {
+    const reason = meta.to === 'perdu' && meta.loss_reason ? ` (motif : ${lossLabel(meta.loss_reason)})` : '';
+    return STAGE_EVENT(meta, stageLabel) + reason;
+  }
+  if (meta.event === 'reopened') {
+    return `Rouverte en « ${stageLabel(meta.to)} » ; ancien motif : ${lossLabel(meta.old_loss_reason)}${meta.old_loss_comment ? ` — ${meta.old_loss_comment}` : ''}`;
+  }
+  if (meta.event === 'loss_updated') {
+    const unconfirmed = meta.loss_unconfirmed ? ' · raison non confirmée par le client' : '';
+    return `Motif de perte : ${lossLabel(meta.old_loss_reason)} → ${lossLabel(meta.loss_reason)}${unconfirmed}`;
+  }
   if (meta.event === 'contact_merged') {
     const who = meta.absorbed_name || meta.absorbed_email || meta.absorbed_phone || 'un contact';
     return `Fusion : ${who} a été fusionné dans ce contact`;
