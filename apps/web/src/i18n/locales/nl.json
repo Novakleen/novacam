@@ -54,7 +54,8 @@
     "signedOutTitle": "Afgemeld",
     "signedOutDesc": "U bent succesvol afgemeld.",
     "fleet": "Vloot",
-    "treasury": "Thesaurie"
+    "treasury": "Thesaurie",
+    "crmSettings": "CRM-instellingen"
   },
   "login": {
     "title": "Inloggen - Novakleen",

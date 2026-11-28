@@ -38,7 +38,8 @@ import TresoAValiderPage from '@/pages/TresoAValiderPage';
 import TresoDashboardPage from '@/pages/TresoDashboardPage';
 import TresoEcheancesPage from '@/pages/TresoEcheancesPage';
 import TresoParametresPage from '@/pages/TresoParametresPage';
-import { TREASURY_ROLES } from '@/lib/roles';
+import CrmSettingsPage from '@/pages/CrmSettingsPage';
+import { CRM_ADMIN_ROLES, TREASURY_ROLES } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 const devRoutes = import.meta.env.DEV
   ? [
@@ -51,6 +52,7 @@ const devRoutes = import.meta.env.DEV
       { path: '/dev/treso-echeances', Page: React.lazy(() => import('@/pages/TresoEcheancesPreviewPage')) },
       { path: '/dev/treso-parametres', Page: React.lazy(() => import('@/pages/TresoParametresPreviewPage')) },
       { path: '/dev/treso-access', Page: React.lazy(() => import('@/pages/TresoAccessPreviewPage')) },
+      { path: '/dev/crm-parametres', Page: React.lazy(() => import('@/pages/CrmSettingsPreviewPage')) },
       { path: '/dev/dashboard-margin', Page: React.lazy(() => import('@/pages/DashboardMarginPreviewPage')) },
     ]
   : [];
@@ -246,6 +248,7 @@ function AppRoutes() {
           <Route path="/tresorerie/a-valider" element={<RoleRoute allowedRoles={TREASURY_ROLES}><TresoAValiderPage /></RoleRoute>} />
           <Route path="/tresorerie/echeances" element={<RoleRoute allowedRoles={TREASURY_ROLES}><TresoEcheancesPage /></RoleRoute>} />
           <Route path="/tresorerie/parametres" element={<RoleRoute allowedRoles={TREASURY_ROLES}><TresoParametresPage /></RoleRoute>} />
+          <Route path="/crm/parametres" element={<RoleRoute allowedRoles={CRM_ADMIN_ROLES}><CrmSettingsPage /></RoleRoute>} />
           
           <Route path="/share/:shareId" element={<SharedGalleryPage />} />
           {devRoutes.map(({ path, Page }) => (

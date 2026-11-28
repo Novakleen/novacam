@@ -16,3 +16,7 @@ export const TREASURY_ROLES = ['Admin'];
 export function canAccessTreasury(role) {
   return TREASURY_ROLES.includes(role);
 }
+
+/** LOT 1 CRM: Admin = admin CRM, Manager = commercial, others have no CRM access. */
+export const CRM_ROLES = ['Admin', 'Manager'];
+export const CRM_ADMIN_ROLES = ['Admin'];
