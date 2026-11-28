@@ -9,7 +9,7 @@ import { findCompanyDuplicates, matchCompany } from './companies.js';
 import { settingsFromRows } from './settings.js';
 import { isTtForbidden, maxFormulas, quoteDiscounts, storedQuoteAmount, validateDiscount } from './quotes.js';
 import { addDays, todayIso } from './tasks.js';
-import { cadencePlan, cadenceTask, cadenceVars } from './messages.js';
+import { cadencePlan, cadenceTask, cadenceVars, fillMessage, pickTemplate } from './messages.js';
 
 export const LIST_LIMIT = 500;
 export const DEAL_LIMIT = 2000;
@@ -218,6 +218,13 @@ export function createSupabaseRecords() {
     },
     createTask: async (payload) => unwrap(await db.from('crm_tasks').insert(payload).select().single()),
     updateTask: async (id, patch) => unwrap(await db.from('crm_tasks').update(patch).eq('id', id).select().single()),
+    /** Toutes les tâches à faire (relances du jour, marqueur « sans prochaine action »). */
+    listOpenTasks: async () => unwrap(await db.from('crm_tasks').select('*').eq('status', 'todo').order('due_date').limit(DEAL_LIMIT)),
+    /** CA-TAC-12 : crée les tâches « Prolonger ou relancer » dues (idempotent, aussi lancé chaque nuit). */
+    async runAlerts() {
+      const { error } = await db.rpc('crm_alerts_run');
+      if (error) console.warn('crm_alerts_run', error.message);
+    },
     listMessageTemplates: async () => unwrap(await db.from('crm_message_templates').select('*').order('category').order('name').order('language')),
     createMessageTemplate: async (payload) => unwrap(await db.from('crm_message_templates').insert(payload).select().single()),
     updateMessageTemplate: async (id, patch) => unwrap(await db.from('crm_message_templates').update(patch).eq('id', id).select().single()),
@@ -284,6 +291,13 @@ export function createMemoryRecords(seed) {
     Object.assign(row, patch, { updated_at: nowIso() });
     return { ...row };
   };
+  // CA-ACT-6 (comme crm_activities_guard / crm_activities_contact_touch) : un contact réel remet le compteur à zéro.
+  const touchRealContact = (a) => {
+    if (!['note_contact', 'call', 'email', 'sms', 'whatsapp'].includes(a.kind)) return;
+    for (const row of [t.deals.find((d) => d.id === a.deal_id), t.contacts.find((c) => c.id === a.contact_id)]) {
+      if (row && (!row.last_real_contact_at || row.last_real_contact_at < a.occurred_at)) row.last_real_contact_at = a.occurred_at;
+    }
+  };
   const logSystem = (meta, links) => insert('activities', { kind: 'system', origin: 'system', meta, author_id: userId, occurred_at: nowIso(), pinned: false, ...links });
   const withLinks = (d) => ({
     ...d,
@@ -327,9 +341,31 @@ export function createMemoryRecords(seed) {
       logSystem({ event: 'loss_updated', loss_reason: row.loss_reason, loss_class: row.loss_class, loss_unconfirmed: row.loss_unconfirmed, old_loss_reason: old.loss_reason }, links);
     }
     if (moved && row.stage === 'realise' && !t.tasks.some((x) => x.deal_id === id && x.title.startsWith('Proposer Toit Tranquille') && x.status !== 'cancelled')) {
-      addTask({ title: `Proposer Toit Tranquille – ${row.name}`, type: 'email', due_date: nowIso().slice(0, 10), origin: 'alert' });
+      // CA-TAC-13 (comme crm_tasks_alert_message) : modèle « proposer_tt » dans la langue du contact.
+      addTask({ title: `Proposer Toit Tranquille – ${row.name}`, type: 'email', due_date: todayIso(), origin: 'alert', alert_kind: 'tt_proposal', ...alertMessage('proposer_tt', row) });
     }
     return row;
+  };
+  const alertMessage = (code, deal, quote = null) => {
+    const contact = t.contacts.find((c) => c.id === (quote?.contact_id || deal.contact_id));
+    const q = quote || t.quotes.filter((x) => x.deal_id === deal.id).sort((a, b) => (b.status === 'accepte') - (a.status === 'accepte') || String(b.sent_at || '').localeCompare(String(a.sent_at || '')))[0] || {};
+    const vars = cadenceVars({ quote: q, deal, contact, owner: t.profiles.find((p) => p.id === deal.owner_id) });
+    const m = pickTemplate(t.messages, code, contact?.language || q.language || 'fr');
+    return m ? { message_template_id: m.id, message_subject: fillMessage(m.subject, vars), message_body: fillMessage(m.body, vars) } : {};
+  };
+  // Comme crm_alerts_run (aperçu dev) : J−N avant validité → « Prolonger ou relancer ».
+  const runAlerts = () => {
+    const today = todayIso();
+    const days = Number((seed.settings || {}).validity_alert_days) || 7;
+    for (const q of t.quotes) {
+      if (q.status !== 'envoye' || !q.validity_date || q.validity_date < today || addDays(q.validity_date, -days) > today) continue;
+      const kind = `validity_${q.validity_date.replace(/-/g, '')}`;
+      const deal = t.deals.find((d) => d.id === q.deal_id);
+      if (!deal || ['perdu', 'parque'].includes(deal.stage) || t.tasks.some((x) => x.quote_id === q.id && x.alert_kind === kind)) continue;
+      const due = addDays(q.validity_date, -days);
+      insert('tasks', { title: `Prolonger ou relancer – ${q.number}`, type: 'email', due_date: due > today ? due : today, owner_id: deal.owner_id, status: 'todo', priority: 'normal',
+        origin: 'alert', alert_kind: kind, is_exit: false, deal_id: q.deal_id, contact_id: q.contact_id || deal.contact_id, quote_id: q.id, ...alertMessage('prolonger_relancer', deal, q) });
+    }
   };
   const quoteLinks = (q) => ({
     ...q,
@@ -405,6 +441,9 @@ export function createMemoryRecords(seed) {
       }
     }
     next.amount_ht = storedQuoteAmount(next);
+    // Comme crm_quotes_ready_at : depuis quand le devis est « prêt » (CA-TDB-6).
+    if (next.status === 'pret') next.ready_at = old?.status === 'pret' ? old.ready_at ?? nowIso() : nowIso();
+    else next.ready_at = null;
     let row;
     if (old) row = update('quotes', id, next);
     else {
@@ -505,7 +544,11 @@ export function createMemoryRecords(seed) {
     listActivities: async ({ dealId, contactId, companyId, contactIds = [] }) => t.activities.filter((a) => (dealId ? a.deal_id === dealId : contactId
       ? a.contact_id === contactId
       : a.company_id === companyId || contactIds.includes(a.contact_id))),
-    addActivity: async (payload) => insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...payload }),
+    async addActivity(payload) {
+      const row = insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...payload });
+      touchRealContact(row);
+      return row;
+    },
     async updateActivity(id, patch) {
       const row = t.activities.find((a) => a.id === id);
       if (row.kind === 'system') throw new Error('crm_system_activity_readonly');
@@ -567,6 +610,8 @@ export function createMemoryRecords(seed) {
     updateProduct: async (id, patch) => update('products', id, patch),
     listTasks: async ({ dealId, contactId, dealIds = [] }) => t.tasks.filter((x) => (dealId ? x.deal_id === dealId : x.contact_id === contactId || dealIds.includes(x.deal_id))),
     createTask: async (payload) => insert('tasks', { status: 'todo', origin: 'manual', priority: 'normal', is_exit: false, ...payload }),
+    listOpenTasks: async () => t.tasks.filter((x) => x.status === 'todo'),
+    runAlerts: async () => runAlerts(),
     updateTask: async (id, patch) => {
       const old = { ...t.tasks.find((x) => x.id === id) };
       const row = update('tasks', id, patch);
@@ -589,7 +634,7 @@ export function createMemoryRecords(seed) {
     async responseReceived({ deal, channel, note }) {
       const links = { deal_id: deal.id, contact_id: deal.contact_id };
       const cancelled = cancelCadence(deal.id, RESPONSE_RESULT);
-      insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...responseActivity(channel, note), ...links });
+      touchRealContact(insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...responseActivity(channel, note), ...links }));
       logSystem({ event: 'cadence_stopped', channel, cancelled }, links);
       return cancelled;
     },

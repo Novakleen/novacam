@@ -50,6 +50,9 @@ import CrmQuotesPage from '@/pages/crm/CrmQuotesPage';
 import CrmQuotePage from '@/pages/crm/CrmQuotePage';
 import CrmQuotePreviewPage from '@/pages/crm/CrmQuotePreviewPage';
 import CrmTemplatesPage from '@/pages/crm/CrmTemplatesPage';
+import CrmQuoteDossierPage from '@/pages/crm/CrmQuoteDossierPage';
+import CrmFollowUpsPage from '@/pages/crm/CrmFollowUpsPage';
+import CrmDashboardPage from '@/pages/crm/CrmDashboardPage';
 import { CRM_ADMIN_ROLES, CRM_ROLES, TREASURY_ROLES } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 const devRoutes = import.meta.env.DEV
@@ -271,6 +274,9 @@ function AppRoutes() {
           <Route path="/crm/devis" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotesPage /></CrmProvider></RoleRoute>} />
           <Route path="/crm/devis/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotePage /></CrmProvider></RoleRoute>} />
           <Route path="/crm/devis/:id/apercu" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotePreviewPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/devis/:id/dossier" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuoteDossierPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/relances" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmFollowUpsPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/tableau-de-bord" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmDashboardPage /></CrmProvider></RoleRoute>} />
           <Route path="/crm/modeles" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmTemplatesPage /></CrmProvider></RoleRoute>} />
           
           <Route path="/share/:shareId" element={<SharedGalleryPage />} />

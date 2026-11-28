@@ -19,6 +19,7 @@ Aucun nouvel écran ne doit y écrire.
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
 | 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
 | 1.5 Cadences et modèles de messages (+ compléments 1.4) | v1.31.0 | `supabase/migrations/20261128145605_crm_lot1_cadences.sql` |
+| 1.6 Tableau de bord et alertes (+ retours recette 1.5) | v1.32.0 | `supabase/migrations/20261128170000_crm_lot1_dashboard.sql` (le préfixe changera à l'application) |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
@@ -105,7 +106,7 @@ JSON du devis envoyé fait foi.
 - `/crm/devis/:id` : éditeur (écran 09) — formules, lignes catalogue ou libres, remises, validité, TVA, garantie « toit propre », nouvelle version, duplication, acceptation, prolongation
 - `/crm/devis/:id/apercu` : aperçu PDF FR/NL/EN (écran 10), téléchargement par l'impression du navigateur
 - `/crm/modeles` : modèles de devis par blocs avec historique des versions (écran 12) et catalogue produits (prix saisis par l'admin) ; lecture seule hors admin
-- Le dossier syndic une page (écran 11, CA-DEV-12) est reporté au sous-lot 1.6.
+- Le dossier syndic une page (écran 11, CA-DEV-12) est livré au sous-lot 1.6.
 - Aperçu dev : `/dev/crm/devis`, `/dev/crm/modeles` (`?as=p2` : vue commercial).
 
 ## Écrans 1.5
@@ -115,5 +116,40 @@ JSON du devis envoyé fait foi.
 - Éditeur de devis : avertissement et case obligatoire à 6 % de TVA
 - Paramètres › Cadences de relance : modèle de chaque étape, sortie et « sans date de réunion » Syndic, proposition de clôture ; Paramètres › Offre : n° de police RC
 - Aperçu dev : `/dev/crm/modeles?onglet=messages`.
+
+## Migration 1.6
+
+Additive, idempotente, `search_path` fixé, aucune table hors `crm_*` touchée, aucun montant :
+
+- paramètres `dashboard_baseline` (valeur, devis, € HTVA, période, ancienne définition) et
+  `dashboard_target_per_quote`, **vides** : saisis par l'admin (Paramètres › Validité et alertes) ;
+- `crm_contacts.last_real_contact_at` (CA-ACT-6), tenu par `crm_activities_contact_touch`
+  (note de contact, appel, e-mail, SMS, WhatsApp ; reprise de l'historique) ;
+- `crm_quotes.ready_at` (trigger `crm_quotes_ready_at`) : « prêt non envoyé > 48 h » (CA-TDB-6) ;
+- `crm_tasks.alert_kind` + index unique (devis, alerte) ; `crm_alerts_run()` (droits de
+  l'appelant) crée « Prolonger ou relancer » J−`validity_alert_days` avant la validité d'un devis
+  envoyé (CA-TAC-12), une fois par date de validité ; pg_cron `crm_alerts_run` à 23:30 UTC et appel
+  à l'ouverture de l'écran Relances ;
+- trigger `crm_tasks_alert_message` : la tâche « Proposer Toit Tranquille » (créée en 1.3 au passage
+  à « Réalisé ») reçoit le modèle `proposer_tt` dans la langue du contact, variables remplies
+  (CA-TAC-13) ;
+- retours recette 1.5 : `revoke delete on crm_quotes from anon` ; expiration des devis à 00:15
+  Bruxelles toute l'année (jobs `crm_quotes_expire_due` 23:15 UTC et
+  `crm_quotes_expire_due_summer` 22:15 UTC, fonction idempotente).
+
+## Écrans 1.6
+
+- `/crm/relances` : relances du jour (écran 14) — tâches échues ou du jour de l'utilisateur, triées
+  par échéance puis montant ; l'admin change d'owner ; Faire (message préparé), Fait + résultat,
+  Reporter, Réponse reçue, Clôturer ; onglets Dormantes (contact réel seulement) et Alertes
+  (étape à mettre à jour, devis prêts > 48 h, expirations J−7, sans prochaine action)
+- `/crm/tableau-de-bord` : tableau de bord hebdomadaire (écran 15) — cohorte = semaine du premier
+  envoi non brouillon ; tests et doublons/clones exclus ; ventilations owner / type / source /
+  segment ; tendance 9 semaines avec objectif et baseline ; qualité ; export CSV ; lecture seule
+- `/crm/devis/:id/dossier` : dossier conseil une page A4 (écran 11, CA-DEV-12), bouton
+  « Dossier conseil » dans l'éditeur d'un devis syndic
+- Transactions et contacts : colonne « Dernière activité » (jours sans contact réel) ; marqueur
+  « sans prochaine action » (kanban, liste)
+- Aperçu dev : `/dev/crm/relances`, `/dev/crm/tableau-de-bord`, `/dev/crm/devis/q2/dossier`.
 
 Voir aussi `hubspot-mapping.md`.

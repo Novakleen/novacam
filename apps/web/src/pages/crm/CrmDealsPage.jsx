@@ -12,7 +12,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { contactDisplayName } from '@/lib/crm/contacts';
+import { daysWithoutContact, hasNextAction } from '@/lib/crm/alerts';
 import { euro, shortDate } from '@/lib/crm/format';
+import { todayIso } from '@/lib/crm/tasks';
 import {
   AMOUNT_ORIGIN_LABEL, CREATED_PERIODS, FAMILIES, KANBAN_STAGES, SIDE_STAGES, columnSummary, daysSince, hasInactiveOwner, isDormant,
   isOutOfZone, lastRealContact, lossStats, matchDeal,
@@ -20,7 +22,7 @@ import {
 
 const shortName = (c) => (c ? [c.first_name, c.last_name ? `${c.last_name[0]}.` : ''].filter(Boolean).join(' ') || contactDisplayName(c) : '');
 
-const DealCard = ({ deal, dormant, onDragStart, href }) => {
+const DealCard = ({ deal, dormant, noNext, onDragStart, href }) => {
   const crm = useCrm();
   return (
     <Link to={href} draggable onDragStart={(e) => onDragStart(e, deal)} data-deal-id={deal.id}
@@ -31,6 +33,7 @@ const DealCard = ({ deal, dormant, onDragStart, href }) => {
         <span className="font-semibold">{deal.amount_ht !== null && deal.amount_ht !== undefined ? euro(deal.amount_ht) : '—'}</span>
         {deal.intervention_date && <Badge variant="outline">📅 {shortDate(deal.intervention_date)}</Badge>}
         {dormant && <Badge variant="destructive">dormante {daysSince(lastRealContact(deal))} j</Badge>}
+        {noNext && <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">sans prochaine action</Badge>}
         {isOutOfZone(deal, crm.settings.out_of_zone) && <Badge variant="outline">hors zone</Badge>}
         {hasInactiveOwner(deal, crm.owners.map((o) => o.value)) && <Badge variant="destructive">sans owner actif</Badge>}
       </div>
@@ -75,6 +78,7 @@ const CrmDealsPage = () => {
   const crm = useCrm();
   const navigate = useNavigate();
   const [deals, setDeals] = useState([]);
+  const [openTasks, setOpenTasks] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({});
   const [mode, setMode] = useState('kanban');
@@ -82,6 +86,7 @@ const CrmDealsPage = () => {
 
   const load = useCallback(() => {
     crm.records.listDeals().then(setDeals).catch(() => setDeals([])).finally(() => setLoading(false));
+    crm.records.listOpenTasks().then(setOpenTasks).catch(() => setOpenTasks(null));
   }, [crm.records]);
   useEffect(() => {
     load();
@@ -94,6 +99,9 @@ const CrmDealsPage = () => {
     [crm.stageFamily, activeOwnerIds, dormantDays]);
   const shown = useMemo(() => deals.filter((d) => matchDeal(d, filters, ctx)), [deals, filters, ctx]);
   const dormant = (d) => isDormant(d, crm.stageFamily(d.stage), dormantDays);
+  // CA-TAC-10 : transaction ouverte sans tâche à faire aujourd'hui ou plus tard.
+  const today = todayIso();
+  const noNext = (d) => !!openTasks && crm.stageFamily(d.stage) === 'open' && !hasNextAction(d.id, openTasks, today);
 
   const setFilter = useCallback((key) => (value) => setFilters((f) => ({ ...f, [key]: value })), []);
   const toggle = (key) => setFilters((f) => ({ ...f, [key]: !f[key] }));
@@ -140,11 +148,15 @@ const CrmDealsPage = () => {
     { key: 'source', label: 'Source', value: (d) => crm.label('source', d.source) },
     { key: 'segment', label: 'Segment', value: (d) => crm.label('segment', d.segment) },
     { key: 'loss_reason', label: 'Motif de perte', value: (d) => (d.loss_reason ? crm.label('loss_reason', d.loss_reason) : '') },
+    { key: 'last_activity', label: 'Dernière activité', value: (d) => String(daysWithoutContact(d) ?? ''),
+      render: (d) => <span className={dormant(d) ? 'font-medium text-destructive' : ''} title="Jours depuis le dernier contact réel (note de contact, appel, e-mail, SMS, WhatsApp)">{daysWithoutContact(d) ?? '—'} j</span> },
+    { key: 'next_action', label: 'Prochaine action', value: (d) => (noNext(d) ? 'sans prochaine action' : ''),
+      render: (d) => (noNext(d) ? <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">sans prochaine action</Badge> : '') },
     { key: 'last_contact', label: 'Dernier contact réel', value: (d) => shortDate(lastRealContact(d)),
       render: (d) => <span className={dormant(d) ? 'font-medium text-destructive' : ''}>{shortDate(lastRealContact(d))}</span> },
     { key: 'created_at', label: 'Créée le', value: (d) => shortDate(d.created_at) },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [crm, dormantDays]);
+  ], [crm, dormantDays, openTasks]);
 
   const byStage = (stage) => shown.filter((d) => d.stage === stage);
   const listFilters = useMemo(() => filters, [filters]);
@@ -178,7 +190,7 @@ const CrmDealsPage = () => {
                         <p className="text-sm font-semibold">{crm.label('stage', stage)}</p>
                         <p className="text-xs text-muted-foreground">{sum.count} · {euro(sum.total)}</p>
                       </div>
-                      {items.map((d) => <DealCard key={d.id} deal={d} dormant={dormant(d)} onDragStart={onDragStart} href={crm.path(`/transactions/${d.id}`)} />)}
+                      {items.map((d) => <DealCard key={d.id} deal={d} dormant={dormant(d)} noNext={noNext(d)} onDragStart={onDragStart} href={crm.path(`/transactions/${d.id}`)} />)}
                     </DropZone>
                   );
                 })}
@@ -206,7 +218,7 @@ const CrmDealsPage = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          <RecordList object="deals" columns={columns} defaultColumns={['name', 'contact', 'stage', 'amount_ht', 'owner', 'prestation_type', 'source', 'last_contact']}
+          <RecordList object="deals" columns={columns} defaultColumns={['name', 'contact', 'stage', 'amount_ht', 'owner', 'prestation_type', 'source', 'last_activity', 'next_action']}
             rows={shown} loading={loading} filters={listFilters} onFiltersChange={setFilters} filterControls={filterControls}
             rowHref={(d) => crm.path(`/transactions/${d.id}`)} exportName="transactions" emptyText="Aucune transaction." />
           {(filters.family === 'lost' || filters.stage === 'perdu') && <LossPanel deals={shown} />}

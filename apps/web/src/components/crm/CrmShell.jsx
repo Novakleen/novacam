@@ -102,6 +102,8 @@ const CrmShell = ({ title, breadcrumb, actions, children }) => {
             <NavLink to={path('/entreprises')} className={tabClass}>Entreprises</NavLink>
             <NavLink to={path('/transactions')} className={tabClass}>Transactions</NavLink>
             <NavLink to={path('/devis')} className={tabClass}>Devis</NavLink>
+            <NavLink to={path('/relances')} className={tabClass}>Relances</NavLink>
+            <NavLink to={path('/tableau-de-bord')} className={tabClass}>Tableau de bord</NavLink>
             <NavLink to={path('/modeles')} className={tabClass}>Modèles</NavLink>
             {isAdmin && <NavLink to={path('/parametres')} className={tabClass}>Paramètres</NavLink>}
           </nav>

@@ -81,7 +81,7 @@ export const TaskDialog = ({ open, onOpenChange, task = null, links, dealOptions
 };
 
 /** Message préparé d'une tâche de cadence (CA-TAC-11) : texte figé, à copier. Aucun envoi. */
-const TaskMessageDialog = ({ task, onOpenChange }) => {
+export const TaskMessageDialog = ({ task, onOpenChange }) => {
   const { toast } = useToast();
   const text = task ? [task.message_subject && `Objet : ${task.message_subject}`, task.message_body].filter(Boolean).join('\n\n') : '';
   const copy = async () => {

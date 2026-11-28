@@ -363,7 +363,7 @@ const CrmSettingsPage = ({ preview = null }) => {
 
         <TabsContent value="alertes">
           <Card>
-            <CardHeader><CardTitle className="text-base">Alertes (utilisées par le sous-lot 1.6)</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Alertes</CardTitle></CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-2">
               <Field id="alert-expiry" label="Alerte avant expiration du devis" error={errors.validity_alert_days}>
                 <NumberInput id="alert-expiry" value={draft.validity_alert_days} suffix="jours avant" onChange={(v) => set('validity_alert_days', v)} />
@@ -376,6 +376,31 @@ const CrmSettingsPage = ({ preview = null }) => {
               </Field>
               <Field id="won-stale" label="« Probablement gagnée, étape à mettre à jour »" error={errors.won_stale_days}>
                 <NumberInput id="won-stale" value={draft.won_stale_days} suffix="jours" onChange={(v) => set('won_stale_days', v)} />
+              </Field>
+            </CardContent>
+          </Card>
+          <Card className="mt-4">
+            <CardHeader><CardTitle className="text-base">Tableau de bord hebdomadaire</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              <Field id="dash-target" label="Objectif € signés par devis créé" pending={draft.dashboard_target_per_quote === null || draft.dashboard_target_per_quote === undefined || draft.dashboard_target_per_quote === ''}
+                hint="Affiché en comparaison sur le tableau de bord (CA-TDB-4)." error={errors.dashboard_target_per_quote}>
+                <NumberInput id="dash-target" value={draft.dashboard_target_per_quote} suffix="€ HTVA / devis" onChange={(v) => set('dashboard_target_per_quote', v)} />
+              </Field>
+              <Field id="dash-baseline" label="Baseline (définition retenue)" pending={draft.dashboard_baseline?.value === null || draft.dashboard_baseline?.value === undefined || draft.dashboard_baseline?.value === ''}
+                hint="Valeur de référence de la transition (CA-TDB-3), à saisir." error={errors.dashboard_baseline}>
+                <NumberInput id="dash-baseline" value={draft.dashboard_baseline?.value} suffix="€ / devis" onChange={(v) => setIn('dashboard_baseline', 'value', v)} />
+              </Field>
+              <Field id="dash-baseline-quotes" label="Baseline : devis non brouillon de la cohorte">
+                <NumberInput id="dash-baseline-quotes" value={draft.dashboard_baseline?.quotes} suffix="devis" onChange={(v) => setIn('dashboard_baseline', 'quotes', v)} />
+              </Field>
+              <Field id="dash-baseline-amount" label="Baseline : € HTVA signés de la cohorte">
+                <NumberInput id="dash-baseline-amount" value={draft.dashboard_baseline?.amount_ht} suffix="€ HTVA" onChange={(v) => setIn('dashboard_baseline', 'amount_ht', v)} />
+              </Field>
+              <Field id="dash-baseline-period" label="Baseline : période de la cohorte">
+                <Input id="dash-baseline-period" value={draft.dashboard_baseline?.period ?? ''} placeholder="ex. JJ/MM–JJ/MM/AAAA" onChange={(e) => setIn('dashboard_baseline', 'period', e.target.value)} />
+              </Field>
+              <Field id="dash-baseline-old" label="Ancienne définition (clones inclus)">
+                <NumberInput id="dash-baseline-old" value={draft.dashboard_baseline?.old_value} suffix="€ / devis" onChange={(v) => setIn('dashboard_baseline', 'old_value', v)} />
               </Field>
             </CardContent>
           </Card>

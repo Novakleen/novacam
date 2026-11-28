@@ -49,7 +49,10 @@ const ResponseReceivedDialog = ({ deal, open, onOpenChange, onDone }) => {
             <ListSelect id="resp-channel" value={channel} options={CHANNELS} onChange={setChannel} />
           </FormField>
           <FormField id="resp-note" label="Résumé de la réponse" required error={error}>
-            <Textarea id="resp-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. : veut en parler au conseil, rappeler après la réunion" />
+            <Textarea id="resp-note" rows={3} value={note} onChange={(e) => {
+              setNote(e.target.value);
+              if (error && e.target.value.trim()) setError('');
+            }} placeholder="Ex. : veut en parler au conseil, rappeler après la réunion" />
           </FormField>
         </div>
         <DialogFooter>

@@ -275,6 +275,10 @@ const CrmQuotePage = () => {
     if (editable && dirty && !(await save())) return;
     navigate(crm.path(`/devis/${quote.id}/apercu`));
   };
+  const dossier = async () => {
+    if (editable && dirty && !(await save())) return;
+    navigate(crm.path(`/devis/${quote.id}/dossier`));
+  };
   const send = async () => {
     const { blockers, patch } = sendPatch(ctx);
     if (blockers.length) {
@@ -311,6 +315,7 @@ const CrmQuotePage = () => {
         <>
           {editable && <Button variant="outline" disabled={!dirty} onClick={save}>Enregistrer</Button>}
           <Button variant="outline" onClick={preview}><Eye className="mr-1 h-4 w-4" />Aperçu PDF</Button>
+          {draft.variant === 'syndic' && <Button variant="outline" onClick={dossier}>Dossier conseil</Button>}
           {quote.status === 'brouillon' && <Button variant="outline" onClick={() => setStatus('pret', 'Devis « Prêt »')}>Marquer prêt</Button>}
           {editable && <Button onClick={send}><Send className="mr-1 h-4 w-4" />Marquer envoyé</Button>}
           {quote.status === 'envoye' && <Button onClick={() => setDialog('accept')}>Enregistrer l’acceptation</Button>}
