@@ -161,6 +161,9 @@ const DealCreateDialog = ({ open, onOpenChange, deal = null, company = null, con
           {edit && (
             <>
               <TextField id="d-intervention" type="date" label="Date d’intervention" value={form.intervention_date} onChange={set('intervention_date')} />
+              {form.segment === 'b2b' && (
+                <TextField id="d-meeting" type="date" label="Réunion du conseil (validité devis syndic)" value={form.meeting_date} onChange={set('meeting_date')} />
+              )}
               <FormField id="d-amount" label="Montant HTVA" error={errors.amount_ht}>
                 {form.amount_editable ? (
                   <Input id="d-amount" inputMode="decimal" value={form.amount_ht ?? ''} onChange={(e) => set('amount_ht')(e.target.value)} placeholder="saisi à la main" />

@@ -56,7 +56,12 @@
     "fleet": "Fleet",
     "treasury": "Treasury",
     "crmSettings": "CRM settings",
-    "crm": "CRM – Contacts"
+    "crm": "CRM",
+    "crmContacts": "CRM – Contacts",
+    "crmCompanies": "CRM – Companies",
+    "crmDeals": "CRM – Deals",
+    "crmQuotes": "CRM – Quotes",
+    "crmTemplates": "CRM – Quote templates"
   },
   "login": {
     "title": "Login - Novakleen",

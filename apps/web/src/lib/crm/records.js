@@ -3,13 +3,17 @@
  * Deux implémentations du même contrat : Supabase (prod) et mémoire (aperçus dev).
  */
 import { supabase } from '@/lib/customSupabaseClient';
+import { WORDMARK_SRC, fetchCompanyLogoUrl } from '@/lib/companyBranding';
 import { findContactDuplicates, isPhoneQuery, matchContact, phoneNeedle, searchTerms } from './contacts.js';
 import { findCompanyDuplicates, matchCompany } from './companies.js';
 import { settingsFromRows } from './settings.js';
+import { isTtForbidden, maxFormulas, quoteDiscounts, validateDiscount } from './quotes.js';
+import { todayIso } from './tasks.js';
 
 export const LIST_LIMIT = 500;
 export const DEAL_LIMIT = 2000;
-const DEAL_SELECT = '*, contact:crm_contacts(id, first_name, last_name, email, phone, language), company:crm_companies(id, name)';
+const DEAL_SELECT = '*, contact:crm_contacts(id, first_name, last_name, email, phone, language, client_type), company:crm_companies(id, name)';
+const QUOTE_SELECT = '*, deal:crm_deals(*), contact:crm_contacts(id, first_name, last_name, email, phone, language, client_type), company:crm_companies(id, name)';
 
 function unwrap({ data, error }) {
   if (error) throw error;
@@ -171,8 +175,34 @@ export function createSupabaseRecords() {
     listDeals: async () => unwrap(await db.from('crm_deals').select(DEAL_SELECT).order('created_at', { ascending: false }).limit(DEAL_LIMIT)),
     getDeal: async (id) => unwrap(await db.from('crm_deals').select(DEAL_SELECT).eq('id', id).maybeSingle()),
     updateDeal: async (id, patch) => unwrap(await db.from('crm_deals').update(patch).eq('id', id).select(DEAL_SELECT).single()),
-    dealQuotes: async (dealId) => unwrap(await db.from('crm_quotes').select('*').eq('deal_id', dealId).order('created_at', { ascending: false })),
+    companyLogo: () => fetchCompanyLogoUrl(),
+    async expireDueQuotes() {
+      // CA-DEV-6 : passe en « Expiré » les devis envoyés dont la validité est dépassée.
+      const { error } = await db.rpc('crm_quotes_expire_due');
+      if (error) console.warn('crm_quotes_expire_due', error.message);
+    },
+    async dealQuotes(dealId) {
+      await this.expireDueQuotes();
+      return unwrap(await db.from('crm_quotes').select('*').eq('deal_id', dealId).order('created_at', { ascending: false }));
+    },
     acceptQuote: async (id, fields) => unwrap(await db.from('crm_quotes').update({ ...fields, status: 'accepte' }).eq('id', id).select().single()),
+    async listQuotes() {
+      await this.expireDueQuotes();
+      return unwrap(await db.from('crm_quotes').select(QUOTE_SELECT).order('created_at', { ascending: false }).limit(DEAL_LIMIT));
+    },
+    async getQuote(id) {
+      await this.expireDueQuotes();
+      return unwrap(await db.from('crm_quotes').select(QUOTE_SELECT).eq('id', id).maybeSingle());
+    },
+    createQuote: async (payload) => unwrap(await db.from('crm_quotes').insert(payload).select(QUOTE_SELECT).single()),
+    updateQuote: async (id, patch) => unwrap(await db.from('crm_quotes').update(patch).eq('id', id).select(QUOTE_SELECT).single()),
+    listQuoteTemplates: async () => unwrap(await db.from('crm_quote_templates').select('*').order('name')),
+    createQuoteTemplate: async (payload) => unwrap(await db.from('crm_quote_templates').insert(payload).select().single()),
+    updateQuoteTemplate: async (id, patch) => unwrap(await db.from('crm_quote_templates').update(patch).eq('id', id).select().single()),
+    templateVersions: async (id) => unwrap(await db.from('crm_quote_template_versions').select('*').eq('template_id', id).order('version', { ascending: false })),
+    listProducts: async () => unwrap(await db.from('crm_products').select('*').order('code')),
+    createProduct: async (payload) => unwrap(await db.from('crm_products').insert(payload).select().single()),
+    updateProduct: async (id, patch) => unwrap(await db.from('crm_products').update(patch).eq('id', id).select().single()),
     async listTasks({ dealId, contactId, dealIds = [] }) {
       let query = db.from('crm_tasks').select('*');
       if (dealId) query = query.eq('deal_id', dealId);
@@ -216,7 +246,11 @@ export function createMemoryRecords(seed) {
     quotes: [...(seed.quotes || [])],
     tasks: [...(seed.tasks || [])],
     views: [...(seed.views || [])],
+    templates: [...(seed.templates || [])],
+    templateVersions: [],
+    products: [...(seed.products || [])],
   };
+  let quoteCounter = (seed.quotes || []).length + 10;
   const userId = seed.userId;
   const insert = (table, row) => {
     const full = { id: uid(), created_at: nowIso(), updated_at: nowIso(), hubspot_id: null, hubspot_created_at: null, hubspot_source: null, import_batch_id: null, ...row };
@@ -275,6 +309,95 @@ export function createMemoryRecords(seed) {
       addTask({ title: `Proposer Toit Tranquille – ${row.name}`, type: 'email', due_date: nowIso().slice(0, 10), origin: 'alert' });
     }
     return row;
+  };
+  const quoteLinks = (q) => ({
+    ...q,
+    deal: t.deals.find((d) => d.id === q.deal_id) || null,
+    contact: t.contacts.find((c) => c.id === q.contact_id) || null,
+    company: t.companies.find((c) => c.id === q.company_id) || null,
+  });
+  const QUOTE_NEXT = { brouillon: ['pret', 'envoye', 'remplace'], pret: ['brouillon', 'envoye', 'remplace'], envoye: ['accepte', 'refuse', 'expire', 'remplace'], expire: ['envoye', 'refuse', 'remplace'], refuse: ['remplace'] };
+  const quoteLog = (q, meta) => logSystem({ number: q.number, ...meta }, { deal_id: q.deal_id, contact_id: q.contact_id, quote_id: q.id });
+  // Mêmes règles que crm_quotes_guard / crm_quotes_lifecycle / crm_quotes_freeze (aperçu dev).
+  const writeQuote = (id, patch) => {
+    const settings = seed.settings || {};
+    const today = todayIso();
+    const old = id ? { ...t.quotes.find((x) => x.id === id) } : null;
+    const next = { ...(old || { status: 'brouillon', version: 1, formulas: [], vat_rate: 21, language: 'fr', variant: 'standard', clean_roof_guarantee: false }), ...patch };
+    if (old && !['brouillon', 'pret'].includes(old.status)) {
+      for (const k of ['formulas', 'vat_rate', 'language', 'snapshot']) if (k in patch && JSON.stringify(patch[k]) !== JSON.stringify(old[k])) fail('crm_quote_frozen');
+    }
+    if (!old || JSON.stringify(next.formulas) !== JSON.stringify(old.formulas)) {
+      if (next.formulas.length > maxFormulas(settings)) fail('crm_quote_formula_count');
+      if (next.formulas.some((f) => isTtForbidden(f.name) || (f.lines || []).some((l) => isTtForbidden(l.code) || Object.values(l.labels || {}).some(isTtForbidden)))) fail('crm_quote_tt_forbidden');
+      const phrase = t.deals.find((d) => d.id === next.deal_id)?.price_phrase;
+      for (const d of quoteDiscounts(next.formulas)) {
+        const err = validateDiscount(d, { tiers: settings.discount_tiers || [], pricePhrase: phrase });
+        if (err) fail(/palier obligatoire/i.test(err) ? 'crm_discount_tier_required' : /dépasse|négative/.test(err) ? 'crm_discount_over_tier'
+          : /phrase/.test(err) ? 'crm_discount_price_phrase_required' : /bonus déjà/.test(err) ? 'crm_discount_counterpart_is_bonus' : 'crm_discount_counterpart_required');
+      }
+    }
+    if (old && ['envoye', 'expire'].includes(old.status) && next.validity_date !== old.validity_date) {
+      if (!next.validity_date || next.validity_date <= old.validity_date || !String(next.extension_reason || '').trim()) fail('crm_quote_extension_invalid');
+      if (old.status === 'expire' && next.status === 'expire' && next.validity_date >= today) next.status = 'envoye';
+    } else if (old && !['brouillon', 'pret'].includes(old.status) && next.validity_date !== old.validity_date) fail('crm_quote_frozen');
+    if (!old && !['brouillon', 'pret'].includes(next.status)) fail('crm_quote_transition');
+    if (old && next.status !== old.status) {
+      if (!(QUOTE_NEXT[old.status] || []).includes(next.status)) fail('crm_quote_transition');
+      if (next.status === 'envoye') {
+        if (!next.validity_date || next.validity_date < today) fail('crm_quote_expired');
+        if (!next.snapshot || (next.snapshot.blockers || []).length) fail('crm_quote_send_blocked');
+        next.sent_at = next.sent_at || nowIso();
+      }
+      if (next.status === 'accepte') {
+        if (old.validity_date < today) fail('crm_quote_expired');
+        if (next.accepted_formula === null || next.accepted_formula === undefined || !next.accepted_at || !next.accepted_channel || !String(next.accepted_proof || '').trim()) fail('crm_quote_accept_incomplete');
+      }
+    }
+    let row;
+    if (old) row = update('quotes', id, next);
+    else {
+      quoteCounter += 1;
+      row = insert('quotes', { ...next, number: `D-${today.slice(0, 4)}-${String(quoteCounter).padStart(4, '0')}`, created_by: userId });
+    }
+    // Effets après écriture.
+    if (!old && row.previous_quote_id) {
+      const prev = t.quotes.find((x) => x.id === row.previous_quote_id);
+      if (prev && ['brouillon', 'pret', 'envoye', 'expire', 'refuse'].includes(prev.status)) {
+        quoteLog(prev, { event: 'quote_status', from: prev.status, to: 'remplace' });
+        prev.status = 'remplace';
+      }
+    }
+    if (old && row.status !== old.status) {
+      quoteLog(row, { event: 'quote_status', from: old.status, to: row.status });
+      if (['accepte', 'refuse'].includes(row.status)) {
+        for (const task of t.tasks) if (task.deal_id === row.deal_id && task.origin === 'cadence' && task.status === 'todo') task.status = 'cancelled';
+      }
+      const deal = t.deals.find((d) => d.id === row.deal_id);
+      if (row.status === 'envoye' && deal?.stage === 'nouveau') applyDealUpdate(deal.id, { stage: 'devis_envoye' });
+      if (row.status === 'accepte' && deal && ['nouveau', 'devis_envoye', 'decision'].includes(deal.stage)) applyDealUpdate(deal.id, { stage: 'signe' });
+    }
+    if (old && row.validity_date !== old.validity_date && ['envoye', 'expire'].includes(old.status)) {
+      quoteLog(row, { event: 'validity_extended', from: old.validity_date, to: row.validity_date, reason: row.extension_reason });
+    }
+    if (!old || JSON.stringify(row.formulas) !== JSON.stringify(old.formulas)) {
+      const before = old ? quoteDiscounts(old.formulas).map((d) => JSON.stringify(d)) : [];
+      for (const d of quoteDiscounts(row.formulas)) if (!before.includes(JSON.stringify(d))) quoteLog(row, { event: 'discount', ...d });
+    }
+    // Montant de la transaction (CA-TRA-8).
+    const deal = t.deals.find((d) => d.id === row.deal_id);
+    if (deal) {
+      const quotes = t.quotes.filter((q) => q.deal_id === deal.id);
+      const accepted = quotes.find((q) => q.status === 'accepte' && q.amount_ht !== null && q.amount_ht !== undefined);
+      const sent = quotes.filter((q) => q.sent_at && q.status !== 'remplace' && q.amount_ht !== null && q.amount_ht !== undefined).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
+      if (accepted) Object.assign(deal, { amount_ht: accepted.amount_ht, amount_origin: 'accepted' });
+      else if (sent) Object.assign(deal, { amount_ht: sent.amount_ht, amount_origin: 'recommended' });
+    }
+    return { ...t.quotes.find((x) => x.id === row.id) };
+  };
+  const expireDue = () => {
+    const today = todayIso();
+    for (const q of t.quotes) if (q.status === 'envoye' && q.validity_date && q.validity_date < today) writeQuote(q.id, { status: 'expire' });
   };
   return {
     currentUserId: async () => userId,
@@ -360,13 +483,38 @@ export function createMemoryRecords(seed) {
       return d ? withLinks(d) : null;
     },
     updateDeal: async (id, patch) => withLinks(applyDealUpdate(id, patch)),
-    dealQuotes: async (dealId) => t.quotes.filter((q) => q.deal_id === dealId),
-    async acceptQuote(id, fields) {
-      const q = update('quotes', id, { ...fields, status: 'accepte' });
-      const d = t.deals.find((x) => x.id === q.deal_id);
-      if (d && q.amount_ht !== null && q.amount_ht !== undefined) Object.assign(d, { amount_ht: q.amount_ht, amount_origin: 'accepted' });
-      return q;
+    companyLogo: async () => WORDMARK_SRC,
+    expireDueQuotes: async () => expireDue(),
+    dealQuotes: async (dealId) => {
+      expireDue();
+      return t.quotes.filter((q) => q.deal_id === dealId);
     },
+    acceptQuote: async (id, fields) => writeQuote(id, { ...fields, status: 'accepte' }),
+    listQuotes: async () => {
+      expireDue();
+      return t.quotes.map(quoteLinks);
+    },
+    getQuote: async (id) => {
+      expireDue();
+      const q = t.quotes.find((x) => x.id === id);
+      return q ? quoteLinks(q) : null;
+    },
+    createQuote: async (payload) => quoteLinks(writeQuote(null, payload)),
+    updateQuote: async (id, patch) => quoteLinks(writeQuote(id, patch)),
+    listQuoteTemplates: async () => [...t.templates].sort((a, b) => a.name.localeCompare(b.name)),
+    createQuoteTemplate: async (payload) => insert('templates', { version: 1, active: true, variant: 'standard', ...payload }),
+    async updateQuoteTemplate(id, patch) {
+      const old = t.templates.find((x) => x.id === id);
+      if ('blocks' in patch && JSON.stringify(patch.blocks) !== JSON.stringify(old.blocks)) {
+        t.templateVersions.unshift({ id: uid(), template_id: id, version: old.version, blocks: old.blocks, created_at: nowIso(), created_by: userId });
+        return update('templates', id, { ...patch, version: old.version + 1 });
+      }
+      return update('templates', id, patch);
+    },
+    templateVersions: async (id) => t.templateVersions.filter((v) => v.template_id === id),
+    listProducts: async () => [...t.products].sort((a, b) => a.code.localeCompare(b.code)),
+    createProduct: async (payload) => insert('products', { active: true, names: {}, descriptions: {}, ...payload }),
+    updateProduct: async (id, patch) => update('products', id, patch),
     listTasks: async ({ dealId, contactId, dealIds = [] }) => t.tasks.filter((x) => (dealId ? x.deal_id === dealId : x.contact_id === contactId || dealIds.includes(x.deal_id))),
     createTask: async (payload) => insert('tasks', { status: 'todo', origin: 'manual', priority: 'normal', is_exit: false, ...payload }),
     updateTask: async (id, patch) => update('tasks', id, patch),

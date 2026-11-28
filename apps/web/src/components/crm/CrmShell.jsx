@@ -74,7 +74,7 @@ const GlobalSearch = () => {
           ))}
           {results.quotes.map((x) => (
             <button key={x.id} type="button" className="flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:bg-accent"
-              onClick={() => (x.contact_id ? go(path(`/contacts/${x.contact_id}`)) : setOpen(false))}>
+              onClick={() => go(path(`/devis/${x.id}`))}>
               <FileText className="h-4 w-4 text-muted-foreground" /> {x.number}
               <span className="ml-auto truncate text-xs text-muted-foreground">{x.title}</span>
             </button>
@@ -101,6 +101,8 @@ const CrmShell = ({ title, breadcrumb, actions, children }) => {
             <NavLink to={path('/contacts')} className={tabClass}>Contacts</NavLink>
             <NavLink to={path('/entreprises')} className={tabClass}>Entreprises</NavLink>
             <NavLink to={path('/transactions')} className={tabClass}>Transactions</NavLink>
+            <NavLink to={path('/devis')} className={tabClass}>Devis</NavLink>
+            <NavLink to={path('/modeles')} className={tabClass}>Modèles</NavLink>
             {isAdmin && <NavLink to={path('/parametres')} className={tabClass}>Paramètres</NavLink>}
           </nav>
           <div className="ml-auto w-full max-w-sm"><GlobalSearch /></div>

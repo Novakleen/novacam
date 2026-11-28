@@ -85,6 +85,9 @@ export const canEditActivity = (activity) => activity.kind !== 'system';
 const STAGE_EVENT = (meta, stageLabel) => `Étape : ${stageLabel(meta.from)} → ${stageLabel(meta.to)}`;
 
 /** Texte d'un événement système. */
+const QUOTE_STATUS_TEXT = { brouillon: 'Brouillon', pret: 'Prêt', envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé', expire: 'Expiré', remplace: 'Remplacé' };
+const frDate = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—');
+
 export function systemEventText(activity, stageLabel = (s) => s, lossLabel = (s) => s) {
   const meta = activity.meta || {};
   if (meta.event === 'stage_change') {
@@ -104,6 +107,13 @@ export function systemEventText(activity, stageLabel = (s) => s, lossLabel = (s)
   }
   if (meta.event === 'company_linked') return `Lié à l'entreprise ${meta.company_name || ''}`.trim();
   if (meta.event === 'company_unlinked') return `Retiré de l'entreprise ${meta.company_name || ''}`.trim();
+  if (meta.event === 'quote_status') return `Devis ${meta.number || ''} : ${QUOTE_STATUS_TEXT[meta.from] || meta.from} → ${QUOTE_STATUS_TEXT[meta.to] || meta.to}`;
+  if (meta.event === 'validity_extended') return `Devis ${meta.number || ''} : validité prolongée du ${frDate(meta.from)} au ${frDate(meta.to)} (motif : ${meta.reason || '—'})`;
+  if (meta.event === 'discount') {
+    const where = meta.line === null || meta.line === undefined ? `formule ${Number(meta.formula) + 1}` : `formule ${Number(meta.formula) + 1}, ligne ${Number(meta.line) + 1}${meta.code ? ` (${meta.code})` : ''}`;
+    const amount = meta.amount ? ` · ${Number(meta.amount).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} € HTVA` : '';
+    return `Remise devis ${meta.number || ''} : palier ${meta.tier}, ${meta.pct} %, ${where} · contrepartie : ${meta.counterpart || '—'}${amount}`;
+  }
   if (meta.event === 'archived') return 'Archivé';
   if (meta.event === 'unarchived') return 'Désarchivé';
   return meta.event || 'Événement';

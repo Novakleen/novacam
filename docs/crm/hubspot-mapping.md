@@ -75,5 +75,15 @@ signé/accepté → `accepte` ; autres → `envoye`.
    pour figer un devis envoyé ; l'import écrira dans ces champs.
 2. Les tables CRM sont neuves (`crm_contacts`, `crm_quotes`, `crm_tasks`…) : les tables
    existantes `contacts`, `quotes`, `tasks` (ébauches, 6 / 0 / 0 lignes) ne sont pas étendues.
-3. Le catalogue produits n'est pas préchargé (dépôt public : pas de prix dans le code) ;
-   l'admin le saisit, ou l'import le chargera.
+3. Le catalogue produits est préchargé par la migration 1.4 **sans prix** (dépôt public : pas
+   de prix dans le code) : 15 codes (SC, SCSTE, SPRE, SPRAQ, SPRO, SCRAP, FCHOT, FCSTE, GUT,
+   GUTH, GUTD, SP, ACRO, CD, PRODAQ) avec libellés FR/NL/EN. L'admin saisit les prix, ou l'import
+   les chargera (rapprochement par `code`, `hubspot_id` à compléter). GUT = gouttières
+   accessibles, GUTH = gouttières hautes : prix lus d'abord dans les paramètres
+   `gutter_price_accessible` / `gutter_price_high` (vides au départ). Les packs SPRE_* et
+   Toit Tranquille ne sont pas des produits du devis.
+4. Champs propres à Novacam sur `crm_quotes` (vides à l'import) : `clean_roof_guarantee`
+   (case « toit propre »), `extension_reason` (motif de prolongation), `snapshot` (devis figé à
+   l'envoi). Les devis importés gardent leurs lignes HubSpot dans `formulas` (une formule) ;
+   les contrôles serveur (formules, remises, transitions) ne s'appliquent pas aux lignes
+   portant un `import_batch_id`.
