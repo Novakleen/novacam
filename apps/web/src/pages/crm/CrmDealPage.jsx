@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, Pencil, RotateCcw } from 'lucide-react';
 import CrmShell from '@/components/crm/CrmShell';
 import { useCrm } from '@/components/crm/CrmContext';
+import { useToast } from '@/components/ui/use-toast';
 import DealCreateDialog from '@/components/crm/DealCreateDialog';
 import { InfoCard, InfoRow, QuotesTable, StageBadge } from '@/components/crm/RecordParts';
 import { LossDialog, useStageMover } from '@/components/crm/StageDialogs';
@@ -14,12 +15,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { REAL_CONTACT_KINDS } from '@/lib/crm/activities';
 import { contactDisplayName } from '@/lib/crm/contacts';
 import { dateTime, euro, relativeDays, shortDate } from '@/lib/crm/format';
-import { AMOUNT_ORIGIN_LABEL, KANBAN_STAGES, hasInactiveOwner, isDormant, isOutOfZone, lastRealContact } from '@/lib/crm/pipeline';
+import { newQuoteDefaults } from '@/lib/crm/quotes';
+import { AMOUNT_ORIGIN_LABEL, crmErrorMessage, KANBAN_STAGES, hasInactiveOwner, isDormant, isOutOfZone, lastRealContact } from '@/lib/crm/pipeline';
 
 /** Écran 07 – fiche transaction (CA-TRA-2, 5..10, CA-PER-8/9, CA-TAC-1). */
 const CrmDealPage = () => {
   const { id } = useParams();
   const crm = useCrm();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [deal, setDeal] = useState(undefined);
   const [quotes, setQuotes] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -61,6 +65,16 @@ const CrmDealPage = () => {
   }
 
   const family = crm.stageFamily(deal.stage);
+  const newQuote = async () => {
+    try {
+      const templates = await crm.records.listQuoteTemplates();
+      const payload = newQuoteDefaults({ deal, contact: deal.contact || {}, templates, settings: crm.settings, clientTypes: crm.rows('client_type') });
+      const row = await crm.records.createQuote(payload);
+      navigate(crm.path(`/devis/${row.id}`));
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Création du devis refusée', description: crmErrorMessage(error) });
+    }
+  };
   const lastReal = activities.filter((a) => REAL_CONTACT_KINDS.includes(a.kind)).map((a) => a.occurred_at).sort().pop() || deal.last_real_contact_at;
   const dormant = isDormant({ ...deal, last_real_contact_at: lastReal }, family, crm.settings.dormant_days);
   const address = [[deal.site_street, deal.site_number].filter(Boolean).join(' '), [deal.site_postal_code, deal.site_city].filter(Boolean).join(' '),
@@ -140,7 +154,8 @@ const CrmDealPage = () => {
           <Card><CardContent className="space-y-2 p-4">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold">Devis</h2>
-              <Button size="sm" className="ml-auto" disabled title="Éditeur de devis : sous-lot 1.4">+ Nouveau devis</Button>
+              {quotes.some((q) => q.status === 'expire') && <Badge variant="destructive">devis expiré</Badge>}
+              <Button size="sm" className="ml-auto" onClick={newQuote}>+ Nouveau devis</Button>
             </div>
             <QuotesTable quotes={quotes} />
           </CardContent></Card>

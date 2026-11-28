@@ -1,7 +1,12 @@
 // Dev-only fixture for /dev/crm-parametres: values are parsed from the migration seed,
 // so the preview never carries its own copy of the commercial parameters.
-// eslint-disable-next-line import/no-unresolved -- Vite ?raw suffix (dev-only fixture)
-import migrationSql from '../../../../../supabase/migrations/20261128130849_crm_lot1_foundation.sql?raw';
+import { quoteSnapshot, renderQuote, storedQuoteAmount } from './quotes.js';
+
+// Fichiers trouvés par motif : le préfixe de version peut changer à l'application en prod.
+const MIGRATIONS = import.meta.glob('../../../../../supabase/migrations/*_crm_lot1_{foundation,quotes}.sql', { query: '?raw', import: 'default', eager: true });
+const migration = (suffix) => Object.entries(MIGRATIONS).find(([path]) => path.endsWith(suffix))?.[1] || '';
+const migrationSql = migration('_crm_lot1_foundation.sql');
+const quotesSql = migration('_crm_lot1_quotes.sql');
 
 const settingsSql = migrationSql.slice(migrationSql.indexOf('insert into public.crm_settings'));
 const listsSql = migrationSql.slice(
@@ -16,6 +21,17 @@ const lists = [];
 const listPattern = /\('([a-z_]+)', '([A-Za-z0-9_]+)', '([^']*)', (\d+), (true|false), '([^']*)'\)/g;
 for (const [, list, code, label, sort, active, meta] of listsSql.matchAll(listPattern)) {
   lists.push({ id: `${list}-${code}`, list, code, label, sort: Number(sort), active: active === 'true', meta: JSON.parse(meta) });
+}
+
+// Catalogue (sans prix) et modèles de devis : lus dans la migration du sous-lot 1.4.
+const products = [];
+const productPattern = /\('([A-Z0-9_]+)', '([a-z0-9_]+)', (null|[\d.]+), \$seed\$(.*?)\$seed\$::jsonb, \$seed\$(.*?)\$seed\$::jsonb\)/g;
+for (const [, code, unit, tranche, names, descriptions] of quotesSql.matchAll(productPattern)) {
+  products.push({ id: `prod-${code}`, code, unit, tranche_m2: tranche === 'null' ? null : Number(tranche), price_ht: null, names: JSON.parse(names), descriptions: JSON.parse(descriptions), active: true });
+}
+const templates = [];
+for (const [, name, variant, blocks] of quotesSql.matchAll(/select '([^']+)', '(standard|syndic)', \$seed\$(.*?)\$seed\$::jsonb/gs)) {
+  templates.push({ id: `tpl-${variant}`, name, variant, blocks: JSON.parse(blocks), version: 1, active: true });
 }
 
 export const PREVIEW_CRM_SETTINGS = {
@@ -50,7 +66,42 @@ const deal = (id, name, contactId, stage, extra = {}) => {
   };
 };
 
-/** Données fictives des aperçus /dev/crm/* (écrans 01 à 04). */
+// Lignes de devis fictives : PU factice de 1 € partout (dépôt public, aucun prix plausible).
+const FAKE_PU = 1;
+const pline = (code, qty, extra = {}) => {
+  const p = products.find((x) => x.code === code) || { names: { fr: code, nl: code, en: code }, descriptions: {}, unit: 'piece' };
+  return { id: `l-${code}-${qty}`, product_id: p.id || null, code, labels: p.names, descriptions: p.descriptions, unit: p.unit, tranche_m2: p.tranche_m2 ?? null, qty, unit_price: FAKE_PU, discount: null, ...extra };
+};
+const roof = [pline('SC', 9), pline('SPRE', 9)];
+const quote = (id, number, dealRow, contactRow, extra) => {
+  const tpl = templates.find((x) => x.variant === (extra.variant || 'standard')) || templates[0];
+  const q = {
+    id, number, deal_id: dealRow.id, contact_id: contactRow.id, company_id: dealRow.company_id || null, owner_id: 'p1', title: dealRow.name, language: contactRow.language,
+    template_id: tpl?.id ?? null, template_version: 1, variant: 'standard', vat_rate: 6, validity_reason: '', clean_roof_guarantee: true, version: 1,
+    previous_quote_id: null, internal_note: null, created_at: daysAgo(6), ...extra,
+  };
+  q.amount_ht = storedQuoteAmount(q);
+  if (q.status === 'envoye') q.snapshot = quoteSnapshot(renderQuote({ quote: q, template: tpl, settings, deal: dealRow, contact: contactRow, keepValidity: true }), { template: tpl });
+  return q;
+};
+const D4 = { id: 'd4', name: 'Rue de l’Exemple 12 – 180 m² – Toiture', surface_m2: 180, roof_support: 'Tuiles', site_street: 'Rue de l’Exemple', site_number: '12', site_postal_code: '1000', site_city: 'Bruxelles' };
+const C1 = { id: 'c1', first_name: 'Camille', last_name: 'Exemple', language: 'fr' };
+const PREVIEW_QUOTES = [
+  quote('q1', 'D-2026-0007', D4, C1, {
+    status: 'envoye', sent_at: daysAgo(3), validity_date: dayIso(87),
+    formulas: [{ name: 'Toit seul', recommended: false, lines: roof, discount: null }, { name: 'Toit + gouttières', recommended: true, lines: [...roof, pline('GUT', 40)], discount: null }],
+  }),
+  quote('q4', 'D-2026-0006', D4, C1, { status: 'remplace', sent_at: null, validity_date: dayIso(80), formulas: [{ name: 'Toit seul', recommended: true, lines: [pline('SC', 9)], discount: null }] }),
+  quote('q2', 'D-2026-0004', { id: 'd1', name: 'Résidence Démo – Av. Exemple 5 – 420 m²', company_id: 'e1', surface_m2: 420 }, { id: 'c2', first_name: 'Jan', last_name: 'Voorbeeld', language: 'nl' }, {
+    status: 'brouillon', variant: 'syndic', vat_rate: 21, validity_date: dayIso(60), validity_reason: 'réunion du conseil', clean_roof_guarantee: false,
+    formulas: [{ name: 'Formule 1', recommended: true, lines: [pline('SC', 21), pline('SPRE', 21)], discount: null }],
+  }),
+  quote('q3', 'D-2026-0002', { id: 'd6', name: 'Av. du Test 4', surface_m2: 100 }, { id: 'c5', first_name: 'Lou', last_name: 'Testeur', language: 'en' }, {
+    status: 'envoye', sent_at: daysAgo(20), validity_date: dayIso(70), formulas: [{ name: 'Formule 1', recommended: true, lines: [pline('SC', 5)], discount: null }],
+  }),
+];
+
+/** Données fictives des aperçus /dev/crm/* (écrans 01 à 12). */
 export const PREVIEW_CRM_RECORDS = {
   userId: 'p1',
   lists,
@@ -77,14 +128,16 @@ export const PREVIEW_CRM_RECORDS = {
     { contact_id: 'c5', company_id: 'e2', role: 'gérant' },
   ],
   settings: PREVIEW_CRM_SETTINGS.settings,
+  templates,
+  products,
   deals: [
-    deal('d1', 'Résidence Démo – Av. Exemple 5 – 420 m²', 'c2', 'decision', { company_id: 'e1', amount_ht: 3800, amount_origin: 'recommended', segment: 'b2b', created: 12, contact: 3 }),
+    deal('d1', 'Résidence Démo – Av. Exemple 5 – 420 m²', 'c2', 'decision', { company_id: 'e1', amount_ht: 3800, amount_origin: 'manual', segment: 'b2b', meeting_date: dayIso(60), surface_m2: 420, created: 12, contact: 3 }),
     deal('d2', 'Résidence Fictive – Rue Test 8 – 300 m²', 'c2', 'planifie', { company_id: 'e1', amount_ht: 2700, amount_origin: 'accepted', segment: 'b2b', intervention_date: dayIso(12), created: 30, contact: 2 }),
     deal('d3', 'Immeuble Modèle – Rue Test 10', 'c3', 'perdu', { company_id: 'e1', loss_reason: 'prix', loss_class: 'KEEP', amount_ht: 4100, amount_origin: 'recommended', segment: 'b2b', created: 50, closed_at: daysAgo(20) }),
-    deal('d4', 'Rue de l’Exemple 12 – 180 m² – Toiture', 'c1', 'devis_envoye', { amount_ht: 2200, amount_origin: 'recommended', services: ['SC', 'SPRE'], surface_m2: 180, roof_support: 'Tuiles',
+    deal('d4', 'Rue de l’Exemple 12 – 180 m² – Toiture', 'c1', 'devis_envoye', { amount_ht: PREVIEW_QUOTES[0].amount_ht, amount_origin: 'recommended', services: ['SC', 'SPRE'], surface_m2: 180, roof_support: 'Tuiles',
       site_street: 'Rue de l’Exemple', site_number: '12', site_postal_code: '1000', site_city: 'Bruxelles', created: 5, contact: 3 }),
     deal('d5', 'Rue Test 3 – Toiture', 'c4', 'nouveau', { created: 2, contact: 1 }),
-    deal('d6', 'Av. du Test 4', 'c5', 'devis_envoye', { amount_ht: 2340, amount_origin: 'recommended', created: 25, contact: 18 }),
+    deal('d6', 'Av. du Test 4', 'c5', 'devis_envoye', { amount_ht: PREVIEW_QUOTES[3].amount_ht, amount_origin: 'recommended', created: 25, contact: 18 }),
     deal('d7', 'Rue Démo 7 – Façade', 'c3', 'devis_envoye', { prestation_type: 'facade', amount_ht: 980, amount_origin: 'recommended', created: 9, contact: 4, owner_id: 'p2' }),
     deal('d8', 'Av. Modèle 6 – PV', 'c4', 'realise', { prestation_type: 'panneaux_solaires', amount_ht: 1500, amount_origin: 'accepted', created: 60 }),
     deal('d9', 'Rue Fictive 1', 'c1', 'facture', { amount_ht: 1900, amount_origin: 'accepted', created: 90 }),
@@ -92,12 +145,7 @@ export const PREVIEW_CRM_RECORDS = {
     deal('d11', 'Amsterdam – Teststraat 9', 'c5', 'decision', { site_country: 'NL', site_city: 'Amsterdam', amount_ht: 5100, amount_origin: 'manual', created: 20, contact: 15, owner_id: 'p3' }),
     deal('d12', 'Rue Plus Tard 3', 'c1', 'parque', { wake_date: dayIso(60), created: 70 }),
   ],
-  quotes: [
-    { id: 'q1', number: 'D-2026-0007', title: 'Toit propre – Rue de l’Exemple 12', deal_id: 'd4', contact_id: 'c1', status: 'envoye', amount_ht: 2200, sent_at: daysAgo(3), validity_date: dayIso(87), formulas: [{}, {}] },
-    { id: 'q2', number: 'D-2026-0004', title: 'Façade Résidence Démo', deal_id: 'd1', contact_id: 'c2', company_id: 'e1', status: 'envoye', amount_ht: 3800, sent_at: daysAgo(9), validity_date: dayIso(60), formulas: [{}, {}] },
-    { id: 'q3', number: 'D-2026-0002', title: 'Av. du Test 4', deal_id: 'd6', contact_id: 'c5', status: 'envoye', amount_ht: 2340, sent_at: daysAgo(20), validity_date: dayIso(70), formulas: [{}] },
-    { id: 'q4', number: 'D-2026-0006', title: 'Toit propre – v1', deal_id: 'd4', contact_id: 'c1', status: 'remplace', amount_ht: 2400, sent_at: null, formulas: [{}, {}] },
-  ],
+  quotes: PREVIEW_QUOTES,
   tasks: [
     { id: 't1', title: 'Relance J+3', type: 'email', due_date: dayIso(0), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo', origin: 'cadence', is_exit: false },
     { id: 't2', title: 'Relance J+8', type: 'call', due_date: dayIso(5), contact_id: 'c1', deal_id: 'd4', owner_id: 'p1', status: 'todo', origin: 'cadence', is_exit: false },

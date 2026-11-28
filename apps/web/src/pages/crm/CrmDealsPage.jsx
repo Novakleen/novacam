@@ -24,7 +24,7 @@ const DealCard = ({ deal, dormant, onDragStart, href }) => {
   const crm = useCrm();
   return (
     <Link to={href} draggable onDragStart={(e) => onDragStart(e, deal)} data-deal-id={deal.id}
-      className="block rounded-md border bg-card p-2.5 text-sm shadow-sm transition hover:border-primary/60">
+      className="block break-words rounded-md border bg-card p-2 text-[13px] shadow-sm transition hover:border-primary/60">
       <p className="font-medium leading-snug">{deal.name}</p>
       <p className="text-xs text-muted-foreground">{shortName(deal.contact)}{deal.owner_id ? ` · ${crm.profileName(deal.owner_id)}` : ''}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -168,12 +168,12 @@ const CrmDealsPage = () => {
           </div>
           {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : (
             <>
-              <div className="flex gap-3 overflow-x-auto pb-2">
+              <div className="flex gap-2 overflow-x-auto pb-2" data-testid="kanban">
                 {KANBAN_STAGES.map((stage) => {
                   const items = byStage(stage);
                   const sum = columnSummary(items);
                   return (
-                    <DropZone key={stage} stage={stage} onDrop={onDrop} className="flex w-60 shrink-0 flex-col gap-2 rounded-lg bg-muted/60 p-2">
+                    <DropZone key={stage} stage={stage} onDrop={onDrop} className="flex min-w-[8rem] flex-1 basis-0 flex-col gap-2 rounded-lg bg-muted/60 p-1.5">
                       <div className="px-1">
                         <p className="text-sm font-semibold">{crm.label('stage', stage)}</p>
                         <p className="text-xs text-muted-foreground">{sum.count} · {euro(sum.total)}</p>

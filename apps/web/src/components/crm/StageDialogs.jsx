@@ -13,6 +13,7 @@ import { euro } from '@/lib/crm/format';
 import {
   REOPEN_STAGES, allowsReopenDate, crmErrorMessage, isOutOfZone, lossClass, lossPatch, moveIntent, needsExitWarning, reopenPatch, validateLoss,
 } from '@/lib/crm/pipeline';
+import { acceptPatch, formulaTotals } from '@/lib/crm/quotes';
 import { todayIso } from '@/lib/crm/tasks';
 
 const CLASS_HELP = 'KEEP = à relancer · HOLD = à rouvrir plus tard · DQ = écarté (hors KPI si doublon)';
@@ -55,7 +56,11 @@ export const LossDialog = ({ deal, open, onOpenChange, onDone, edit = false }) =
   const reason = form.loss_reason ? crm.row('loss_reason', form.loss_reason) : null;
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));
-    if (key === 'loss_reason') setWarned(false);
+    if (key === 'loss_reason') {
+      setWarned(false);
+      // Les exigences changent avec le motif : on retire les erreurs liées à l'ancien motif.
+      setErrors((e) => ({ ...e, loss_reason: undefined, loss_comment: undefined, reopen_date: undefined }));
+    }
   };
   const exitWarning = needsExitWarning(reason, tasks);
   const commentLabel = reason?.meta?.requires === 'competitor' ? 'Qui et pourquoi (obligatoire pour « Concurrent »)'
@@ -164,33 +169,39 @@ const DateStepDialog = ({ deal, open, onOpenChange, title, label, field, stage, 
 };
 
 /** CA-TRA-5 : pas de « Signé » sans devis accepté ; sinon on enregistre l'acceptation puis on déplace. */
-const AcceptDialog = ({ deal, open, onOpenChange, onDone }) => {
+export const AcceptDialog = ({ deal, open, onOpenChange, onDone, quoteId = null }) => {
   const crm = useCrm();
   const { toast } = useToast();
   const [quotes, setQuotes] = useState(null);
   const [form, setForm] = useState({});
+  const [errors, setErrors] = useState({});
   useEffect(() => {
     if (!open || !deal) return;
     setQuotes(null);
+    setErrors({});
     crm.records.dealQuotes(deal.id).then((qs) => {
       const sent = qs.filter((q) => q.status === 'envoye');
       setQuotes(sent);
-      setForm({ quote_id: sent[0]?.id || '', accepted_formula: '1', accepted_at: todayIso(), accepted_channel: 'email', accepted_proof: '' });
+      const first = sent.find((q) => q.id === quoteId) || sent[0];
+      const rec = Math.max(0, (first?.formulas || []).findIndex((f) => f.recommended));
+      setForm({ quote_id: first?.id || '', formula: String(rec), date: todayIso(), channel: 'email', proof: '', month: '' });
     }).catch(() => setQuotes([]));
-  }, [open, deal, crm.records]);
+  }, [open, deal, crm.records, quoteId]);
   if (!deal) return null;
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const quote = quotes?.find((q) => q.id === form.quote_id);
-  const formulaCount = Math.max(1, Array.isArray(quote?.formulas) ? quote.formulas.length : 0);
+  const formulas = Array.isArray(quote?.formulas) && quote.formulas.length ? quote.formulas : [];
 
   const submit = async () => {
+    const { errors: errs, patch } = acceptPatch(quote, form, deal.surface_m2);
+    setErrors(errs || {});
+    if (errs) return;
     try {
-      await crm.records.acceptQuote(form.quote_id, {
-        accepted_at: form.accepted_at, accepted_channel: form.accepted_channel,
-        accepted_formula: Number(form.accepted_formula), accepted_proof: form.accepted_proof.trim() || null,
-      });
-      await crm.records.updateDeal(deal.id, { stage: 'signe' });
-      toast({ title: 'Acceptation enregistrée', description: 'Transaction en « Signé – à planifier »' });
+      await crm.records.acceptQuote(quote.id, patch);
+      // Le serveur passe la transaction en « Signé » (CA-DEV-11) ; filet si elle est restée ouverte.
+      const fresh = await crm.records.getDeal(deal.id);
+      if (fresh && crm.stageFamily(fresh.stage) === 'open') await crm.records.updateDeal(deal.id, { stage: 'signe' });
+      toast({ title: 'Acceptation enregistrée', description: 'Devis « Accepté », transaction en « Signé – à planifier », cadence arrêtée' });
       onOpenChange(false);
       onDone?.();
     } catch (error) {
@@ -205,7 +216,7 @@ const AcceptDialog = ({ deal, open, onOpenChange, onDone }) => {
         {quotes === null && <p className="text-sm text-muted-foreground">Chargement…</p>}
         {quotes?.length === 0 && (
           <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
-            « Signé – à planifier » exige un devis accepté, et cette transaction n’a aucun devis envoyé.
+            « Signé – à planifier » exige un devis accepté, et cette transaction n’a aucun devis envoyé (un devis expiré doit d’abord être prolongé).
           </p>
         )}
         {quotes?.length > 0 && (
@@ -214,20 +225,21 @@ const AcceptDialog = ({ deal, open, onOpenChange, onDone }) => {
               <ListSelect id="acc-quote" value={form.quote_id} onChange={set('quote_id')}
                 options={quotes.map((q) => ({ value: q.id, label: `${q.number}${q.amount_ht ? ` · ${euro(q.amount_ht)}` : ''}` }))} />
             </FormField>
-            <FormField id="acc-formula" label="Formule retenue" required>
-              <ListSelect id="acc-formula" value={form.accepted_formula} onChange={set('accepted_formula')}
-                options={Array.from({ length: formulaCount }, (_, i) => ({ value: String(i + 1), label: `Formule ${i + 1}` }))} />
+            <FormField id="acc-formula" label="Formule retenue" required error={errors.formula}>
+              <ListSelect id="acc-formula" value={form.formula} onChange={set('formula')}
+                options={formulas.map((f, i) => ({ value: String(i), label: `${i + 1} · ${f.name || 'Formule'} · ${euro(formulaTotals(f, quote.vat_rate, deal.surface_m2).ht)} HTVA` }))} />
             </FormField>
-            <TextField id="acc-date" type="date" label="Date d’acceptation" required value={form.accepted_at} onChange={set('accepted_at')} />
-            <FormField id="acc-channel" label="Canal" required>
-              <ListSelect id="acc-channel" value={form.accepted_channel} options={CHANNELS} onChange={set('accepted_channel')} />
+            <TextField id="acc-date" type="date" label="Date d’acceptation" required value={form.date} onChange={set('date')} error={errors.date} />
+            <FormField id="acc-channel" label="Canal" required error={errors.channel}>
+              <ListSelect id="acc-channel" value={form.channel} options={CHANNELS} onChange={set('channel')} />
             </FormField>
-            <TextField id="acc-proof" label="Preuve (e-mail, note…)" value={form.accepted_proof} onChange={set('accepted_proof')} />
+            <TextField id="acc-month" label="Mois souhaité" placeholder="ex. mars 2027" value={form.month} onChange={set('month')} />
+            <TextField id="acc-proof" label="Preuve (e-mail, note, pièce…)" required className="sm:col-span-2" value={form.proof} onChange={set('proof')} error={errors.proof} />
           </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button>
-          <Button disabled={!quote || !form.accepted_at} onClick={submit}>Enregistrer et passer en « Signé »</Button>
+          <Button disabled={!quote || !form.date} onClick={submit}>Enregistrer et passer en « Signé »</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

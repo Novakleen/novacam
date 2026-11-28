@@ -17,6 +17,7 @@ Aucun nouvel écran ne doit y écrire.
 | 1.1 Socle et Paramètres | v1.27.0 | `supabase/migrations/20261128130849_crm_lot1_foundation.sql` |
 | 1.2 Contacts et entreprises | v1.28.0 | `supabase/migrations/20261128132946_crm_lot1_contacts.sql` |
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
+| 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
@@ -31,6 +32,32 @@ triggers `AFTER` sur `crm_deals` et `crm_quotes` :
 - devis marqué envoyé → transaction « Nouveau » passée en « Devis envoyé » ; montant recalculé
   (dernier devis accepté, sinon dernier devis envoyé, sinon montant manuel).
 
+La migration 1.4 est additive : colonnes `crm_quotes.clean_roof_guarantee` et
+`crm_quotes.extension_reason`, triggers `crm_quotes_guard` (BEFORE) et `crm_quotes_lifecycle`
+(AFTER), fonction `crm_quotes_expire_due()` (droits de l'appelant ; planifiée chaque nuit via
+pg_cron si l'extension existe, sinon appelée à l'ouverture des écrans devis) et données initiales :
+catalogue de 15 codes **sans prix** et 2 modèles de devis (Standard particulier, Syndic /
+copropriété) en FR/NL/EN. Règles serveur :
+
+- 2 formules maximum (3 si le paramètre `third_formula` est activé) ; jamais d'abonnement /
+  Toit Tranquille comme ligne ou formule ;
+- remise : palier obligatoire, plafond du palier, contrepartie obligatoire (jamais la 1re visite
+  déjà offerte), « phrase de prix » sur la transaction dès que la remise est > 0 ; chaque remise
+  est journalisée dans le fil d'activité ;
+- montant HTVA du devis calculé par le serveur (`crm_quote_formula_ht`) : formule acceptée,
+  sinon formule recommandée ; une ligne Toit Tranquille n'y entre jamais ; c'est ce montant que
+  le trigger 1.3 reporte sur la transaction ;
+- numérotation D-AAAA-NNNN : `crm_quotes_assign_number` (1.1) est SECURITY DEFINER avec
+  `search_path` fixé ; `crm_quote_counters` reste sans policy (inaccessible en direct) ;
+- statuts : brouillon ↔ prêt → envoyé → accepté / refusé / expiré, remplacé à la nouvelle
+  version ; « envoyé » exige une validité future et un instantané sans élément bloquant (contenu
+  figé) ; acceptation = formule, date, canal et preuve, puis transaction en « Signé » et cadence
+  arrêtée ; prolongation = nouvelle date + motif, tracée (un devis expiré prolongé redevient
+  « envoyé »).
+
+Aucun envoi de devis par e-mail : le PDF est imprimé depuis le navigateur (A4), l'instantané
+JSON du devis envoyé fait foi.
+
 ## Écrans 1.2
 
 - `/crm/contacts`, `/crm/contacts/:id` (écrans 01 et 03)
@@ -43,5 +70,14 @@ triggers `AFTER` sur `crm_deals` et `crm_quotes` :
 - `/crm/transactions/:id` : fiche transaction (écran 07) ; création (écran 06) et clôture perdue (écran 08) en dialogues
 - Fiches contact et entreprise : recherche locale dans les transactions, devis et tâches liés, filtres étape et owner sur les transactions
 - Aperçu dev : `/dev/crm/transactions`.
+
+## Écrans 1.4
+
+- `/crm/devis` : liste des devis (statut, recherche) ; création depuis la fiche transaction (« + Nouveau devis »)
+- `/crm/devis/:id` : éditeur (écran 09) — formules, lignes catalogue ou libres, remises, validité, TVA, garantie « toit propre », nouvelle version, duplication, acceptation, prolongation
+- `/crm/devis/:id/apercu` : aperçu PDF FR/NL/EN (écran 10), téléchargement par l'impression du navigateur
+- `/crm/modeles` : modèles de devis par blocs avec historique des versions (écran 12) et catalogue produits (prix saisis par l'admin) ; lecture seule hors admin
+- Le dossier syndic une page (écran 11, CA-DEV-12) est reporté au sous-lot 1.6.
+- Aperçu dev : `/dev/crm/devis`, `/dev/crm/modeles` (`?as=p2` : vue commercial).
 
 Voir aussi `hubspot-mapping.md`.

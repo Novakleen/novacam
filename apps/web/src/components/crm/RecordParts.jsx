@@ -89,6 +89,7 @@ export const DealsTable = ({ deals, contactsById = null }) => {
 
 export const QuotesTable = ({ quotes }) => {
   const crm = useCrm();
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   if (!quotes.length) return <Empty>Aucun devis.</Empty>;
   const shown = quotes.filter((x) => matchesText(q, [x.number, x.title, crm.label('quote_status', x.status)]));
@@ -109,10 +110,10 @@ export const QuotesTable = ({ quotes }) => {
         <TableBody>
           {shown.length === 0 && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Aucun résultat.</TableCell></TableRow>}
           {shown.map((q) => (
-            <TableRow key={q.id}>
-              <TableCell className="font-medium">{q.number || 'brouillon'}</TableCell>
+            <TableRow key={q.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(crm.path(`/devis/${q.id}`))}>
+              <TableCell className="font-medium">{q.number || 'brouillon'}{q.version > 1 ? ` (v${q.version})` : ''}</TableCell>
               <TableCell>{q.title}</TableCell>
-              <TableCell><Badge variant="secondary">{crm.label('quote_status', q.status)}</Badge></TableCell>
+              <TableCell><Badge variant={['expire', 'refuse'].includes(q.status) ? 'destructive' : 'secondary'}>{crm.label('quote_status', q.status)}</Badge></TableCell>
               <TableCell className="text-right">{q.amount_ht !== null && q.amount_ht !== undefined ? euro(q.amount_ht) : '—'}</TableCell>
               <TableCell>{shortDate(q.sent_at)}</TableCell>
             </TableRow>

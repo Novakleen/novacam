@@ -56,7 +56,12 @@
     "fleet": "Vloot",
     "treasury": "Thesaurie",
     "crmSettings": "CRM-instellingen",
-    "crm": "CRM – Contacten"
+    "crm": "CRM",
+    "crmContacts": "CRM – Contacten",
+    "crmCompanies": "CRM – Bedrijven",
+    "crmDeals": "CRM – Deals",
+    "crmQuotes": "CRM – Offertes",
+    "crmTemplates": "CRM – Offertesjablonen"
   },
   "login": {
     "title": "Inloggen - Novakleen",

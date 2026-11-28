@@ -172,6 +172,19 @@ const ERRORS = [
   ['crm_deals_parked_wake', 'Date de réveil obligatoire pour « Parqué ».'],
   ['crm_deals_required', 'Owner, contact principal, type de prestation et source sont obligatoires.'],
   ['crm_quotes_validity', 'Le devis doit avoir une date de validité.'],
+  ['crm_quote_formula_count', 'Trop de formules : 2 au maximum (3 si la 3e formule est activée dans les paramètres).'],
+  ['crm_quote_tt_forbidden', 'Toit Tranquille n’est jamais une ligne ni une formule du devis.'],
+  ['crm_discount_tier_required', 'Remise : palier obligatoire.'],
+  ['crm_discount_over_tier', 'Remise : le pourcentage dépasse le palier.'],
+  ['crm_discount_counterpart_required', 'Remise : contrepartie obligatoire.'],
+  ['crm_discount_price_phrase_required', 'Remise : notez d’abord la « phrase de prix » sur la transaction.'],
+  ['crm_discount_counterpart_is_bonus', 'Remise : la contrepartie ne peut pas être le bonus déjà inclus (1re visite offerte).'],
+  ['crm_quote_extension_invalid', 'Prolongation : nouvelle date plus tardive et motif obligatoires.'],
+  ['crm_quote_frozen', 'Devis envoyé : créez une nouvelle version pour le modifier.'],
+  ['crm_quote_expired', 'Date de validité dépassée : prolongez la validité d’abord.'],
+  ['crm_quote_send_blocked', 'Envoi bloqué : un élément « À confirmer » ou une information manque.'],
+  ['crm_quote_accept_incomplete', 'Acceptation : formule, date, canal et preuve obligatoires.'],
+  ['crm_quote_transition', 'Changement de statut du devis impossible.'],
 ];
 
 /** Message lisible pour une erreur renvoyée par les règles serveur. */

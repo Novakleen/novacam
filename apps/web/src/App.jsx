@@ -46,6 +46,10 @@ import CrmCompaniesPage from '@/pages/crm/CrmCompaniesPage';
 import CrmCompanyPage from '@/pages/crm/CrmCompanyPage';
 import CrmDealsPage from '@/pages/crm/CrmDealsPage';
 import CrmDealPage from '@/pages/crm/CrmDealPage';
+import CrmQuotesPage from '@/pages/crm/CrmQuotesPage';
+import CrmQuotePage from '@/pages/crm/CrmQuotePage';
+import CrmQuotePreviewPage from '@/pages/crm/CrmQuotePreviewPage';
+import CrmTemplatesPage from '@/pages/crm/CrmTemplatesPage';
 import { CRM_ADMIN_ROLES, CRM_ROLES, TREASURY_ROLES } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 const devRoutes = import.meta.env.DEV
@@ -264,6 +268,10 @@ function AppRoutes() {
           <Route path="/crm/entreprises/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmCompanyPage /></CrmProvider></RoleRoute>} />
           <Route path="/crm/transactions" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmDealsPage /></CrmProvider></RoleRoute>} />
           <Route path="/crm/transactions/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmDealPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/devis" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotesPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/devis/:id" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotePage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/devis/:id/apercu" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmQuotePreviewPage /></CrmProvider></RoleRoute>} />
+          <Route path="/crm/modeles" element={<RoleRoute allowedRoles={CRM_ROLES}><CrmProvider><CrmTemplatesPage /></CrmProvider></RoleRoute>} />
           
           <Route path="/share/:shareId" element={<SharedGalleryPage />} />
           {devRoutes.map(({ path, Page }) => (

@@ -130,7 +130,11 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
     if (location.pathname === '/margins') return t('nav.margins');
     if (location.pathname.startsWith('/tresorerie') || location.pathname.startsWith('/dev/treso')) return t('nav.treasury');
     if (location.pathname.startsWith('/crm/parametres') || location.pathname.startsWith('/dev/crm-parametres')) return t('nav.crmSettings');
-    if (location.pathname.startsWith('/crm') || location.pathname.startsWith('/dev/crm')) return t('nav.crm');
+    if (location.pathname.startsWith('/crm') || location.pathname.startsWith('/dev/crm')) {
+      const section = location.pathname.replace(/^\/(dev\/)?crm\/?/, '').split('/')[0];
+      const key = { contacts: 'nav.crmContacts', entreprises: 'nav.crmCompanies', transactions: 'nav.crmDeals', devis: 'nav.crmQuotes', modeles: 'nav.crmTemplates' }[section];
+      return t(key || 'nav.crm');
+    }
     if (location.pathname === '/bug-hunter') return t('nav.bugHunter');
     if (location.pathname === '/time-tracker') return t('nav.timeTracker');
     if (location.pathname === '/spray-tracker') return t('nav.sprayTracker');
@@ -223,7 +227,7 @@ const DashboardLayout = ({ children, fullWidth = false }) => {
         {isAdminOrManager && (
           <SidebarItem
             icon={BookUser} label={t('nav.crm')} path="/crm/contacts"
-            isActive={['/crm/contacts', '/crm/entreprises', '/crm/transactions'].some((p) => location.pathname.startsWith(p))}
+            isActive={['/crm/contacts', '/crm/entreprises', '/crm/transactions', '/crm/devis', '/crm/modeles'].some((p) => location.pathname.startsWith(p))}
             onClick={() => navigate('/crm/contacts')}
             badgeNew={t('common.new')} badgeSoon={t('common.soon')}
           />

@@ -56,7 +56,12 @@
     "fleet": "Flotte",
     "treasury": "Trésorerie",
     "crmSettings": "Paramètres CRM",
-    "crm": "CRM – Contacts"
+    "crm": "CRM",
+    "crmContacts": "CRM – Contacts",
+    "crmCompanies": "CRM – Entreprises",
+    "crmDeals": "CRM – Transactions",
+    "crmQuotes": "CRM – Devis",
+    "crmTemplates": "CRM – Modèles de devis"
   },
   "login": {
     "title": "Connexion - Novakleen",
