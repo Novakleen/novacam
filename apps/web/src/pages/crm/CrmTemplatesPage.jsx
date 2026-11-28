@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Eye, History, Plus
 import CrmShell from '@/components/crm/CrmShell';
 import { useCrm } from '@/components/crm/CrmContext';
 import { FormField, ListSelect, TextField } from '@/components/crm/FormBits';
+import MessageTemplatesTab from '@/components/crm/MessageTemplatesTab';
 import QuoteDocument from '@/components/crm/QuoteDocument';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -266,9 +267,10 @@ const ProductsTab = ({ products, readOnly, onChanged }) => {
   );
 };
 
-/** Écran 12 : modèles de devis (14 blocs, FR/NL/EN, versions) et catalogue produits. */
+/** Écrans 12 et 13 : modèles de devis (14 blocs, FR/NL/EN, versions), modèles de messages et catalogue produits. */
 const CrmTemplatesPage = () => {
   const crm = useCrm();
+  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('onglet')) || 'templates');
   const { toast } = useToast();
   const [templates, setTemplates] = useState(null);
   const [products, setProducts] = useState([]);
@@ -302,10 +304,11 @@ const CrmTemplatesPage = () => {
   const template = templates?.find((t) => t.id === selected);
 
   return (
-    <CrmShell title="Modèles de devis" breadcrumb="CRM › Modèles">
-      <Tabs defaultValue="templates">
+    <CrmShell title={tab === 'messages' ? 'Modèles de messages' : tab === 'products' ? 'Catalogue produits' : 'Modèles de devis'} breadcrumb="CRM › Modèles">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="templates">Modèles de devis</TabsTrigger>
+          <TabsTrigger value="messages">Modèles de messages</TabsTrigger>
           <TabsTrigger value="products">Catalogue produits</TabsTrigger>
         </TabsList>
         <TabsContent value="templates">
@@ -337,6 +340,9 @@ const CrmTemplatesPage = () => {
               {template ? <TemplateEditor template={template} products={products} readOnly={readOnly} onSaved={load} onDuplicate={duplicate} /> : <p className="text-sm text-muted-foreground">Aucun modèle.</p>}
             </div>
           )}
+        </TabsContent>
+        <TabsContent value="messages">
+          <MessageTemplatesTab readOnly={readOnly} />
         </TabsContent>
         <TabsContent value="products">
           <ProductsTab products={products} readOnly={readOnly} onChanged={() => load(selected)} />

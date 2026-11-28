@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet';
 import { Download, Plus, Save, Trash2 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {
-  CadenceStepsEditor, ChoiceSelect, Field, NumberInput, SwitchRow,
+  CadenceStepsEditor, CadenceTaskEditor, ChoiceSelect, Field, NumberInput, SwitchRow,
 } from '@/components/crm/SettingsFields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -120,6 +120,9 @@ const CrmSettingsPage = ({ preview = null }) => {
     body = <p className="text-sm text-muted-foreground">Chargement…</p>;
   } else {
     const syndic = draft.cadence_syndic || { steps: [], exit: {} };
+    const templateOptions = [...new Map((data?.messageTemplates || []).filter((m) => m.code && m.active !== false)
+      .sort((a, b) => (a.language === 'fr' ? -1 : 1) - (b.language === 'fr' ? -1 : 1))
+      .map((m) => [m.code, { value: m.code, label: m.name }])).values()].sort((a, b) => a.label.localeCompare(b.label));
     body = (
       <Tabs defaultValue="offre" className="space-y-4">
         <TabsList className="flex h-auto flex-wrap justify-start">
@@ -163,6 +166,10 @@ const CrmSettingsPage = ({ preview = null }) => {
                   )}
                 </div>
               </Field>
+              <Field id="insurance" label="N° de police RC professionnelle" pending={empty(draft.insurance_policy)}
+                hint="Imprimé dans le bloc 9 et la FAQ syndic ({{assurance.police}}). Vide : la mention d'assurance n'est pas imprimée.">
+                <Input id="insurance" value={draft.insurance_policy ?? ''} placeholder="vide" onChange={(event) => set('insurance_policy', event.target.value)} />
+              </Field>
               <p className="text-xs text-muted-foreground">
                 Ces champs alimentent le bloc 14 du modèle de devis ({'{{conditions.paiement}}'}), lu par le bloc 1 et la FAQ.
               </p>
@@ -192,11 +199,11 @@ const CrmSettingsPage = ({ preview = null }) => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="cadences" className="grid gap-4 lg:grid-cols-2">
+        <TabsContent value="cadences" className="grid gap-4 2xl:grid-cols-2">
           <Card>
             <CardHeader><CardTitle className="text-base">Cadence Standard (particulier &lt; seuil)</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <CadenceStepsEditor idPrefix="std" steps={draft.cadence_standard || []} onChange={(v) => set('cadence_standard', v)} />
+              <CadenceStepsEditor idPrefix="std" steps={draft.cadence_standard || []} templateOptions={templateOptions} onChange={(v) => set('cadence_standard', v)} />
               {errors.cadence_standard && <p className="text-xs text-destructive">{errors.cadence_standard}</p>}
             </CardContent>
           </Card>
@@ -206,20 +213,41 @@ const CrmSettingsPage = ({ preview = null }) => {
               <Field id="threshold" label="Seuil de la cadence (HTVA)" error={errors.syndic_threshold_ht}>
                 <NumberInput id="threshold" value={draft.syndic_threshold_ht} suffix="€" onChange={(v) => set('syndic_threshold_ht', v)} />
               </Field>
-              <Field id="syndic-exit" label="Message de sortie" pending={isPending(syndic.exit)} error={errors.cadence_syndic}
-                hint="Tant que « à confirmer », la tâche de sortie n'est pas créée.">
-                <div className="grid grid-cols-[1fr_8rem] gap-2">
-                  <ChoiceSelect id="syndic-exit" value={syndic.exit?.mode} options={SYNDIC_EXIT_MODES}
-                    onChange={(v) => set('cadence_syndic', { ...syndic, exit: { ...syndic.exit, mode: v } })} />
-                  <NumberInput id="syndic-exit-days" value={syndic.exit?.days} suffix="jours"
-                    onChange={(v) => set('cadence_syndic', { ...syndic, exit: { ...syndic.exit, days: v === '' ? null : Number(v) } })} />
-                </div>
-              </Field>
               <div className="space-y-2">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Étapes avant la sortie (J+N après l'envoi)</p>
-                <CadenceStepsEditor idPrefix="syn" allowExit={false} steps={syndic.steps || []}
+                <CadenceStepsEditor idPrefix="syn" allowExit={false} steps={syndic.steps || []} templateOptions={templateOptions}
                   onChange={(steps) => set('cadence_syndic', { ...syndic, steps })} />
+                <p className="text-xs text-muted-foreground">Une étape qui tomberait après la sortie n'est pas créée.</p>
               </div>
+              <Field id="syndic-exit" label="Message de sortie" pending={isPending(syndic.exit)} error={errors.cadence_syndic}
+                hint="Tant que « à confirmer », la tâche de sortie n'est pas créée.">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-[1fr_8rem] gap-2">
+                    <ChoiceSelect id="syndic-exit" value={syndic.exit?.mode} options={SYNDIC_EXIT_MODES}
+                      onChange={(v) => set('cadence_syndic', { ...syndic, exit: { ...syndic.exit, mode: v } })} />
+                    <NumberInput id="syndic-exit-days" value={syndic.exit?.days} suffix="jours"
+                      onChange={(v) => set('cadence_syndic', { ...syndic, exit: { ...syndic.exit, days: v === '' ? null : Number(v) } })} />
+                  </div>
+                  <CadenceTaskEditor idPrefix="syndic-exit-task" task={syndic.exit || {}} templateOptions={templateOptions}
+                    onChange={(exit) => set('cadence_syndic', { ...syndic, exit })} />
+                </div>
+              </Field>
+              <Field id="syndic-nomeeting" label="Sans date de réunion"
+                hint="Cadence Standard + cette tâche (J+N après l'envoi). Renseignez la date de réunion sur la transaction pour la cadence Syndic.">
+                <CadenceTaskEditor idPrefix="syndic-nomeeting" dayKey="day" task={syndic.no_meeting || { day: 0, type: 'email', title: 'Demander la date de réunion' }}
+                  templateOptions={templateOptions} onChange={(no_meeting) => set('cadence_syndic', { ...syndic, no_meeting })} />
+              </Field>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle className="text-base">Après le message de sortie</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <Field id="closing" label="Proposer la clôture (J+N après la sortie faite)" error={errors.cadence_closing}
+                hint="Tâche créée quand la sortie est marquée faite et que la transaction est encore ouverte. Aucune clôture automatique.">
+                <CadenceTaskEditor idPrefix="closing" dayKey="days" task={draft.cadence_closing || { days: 7, type: 'call', title: 'Proposer la clôture : pas de réponse' }}
+                  templateOptions={templateOptions} onChange={(v) => set('cadence_closing', v)} />
+              </Field>
+              <p className="text-xs text-muted-foreground">« Réponse reçue » sur la transaction, l'acceptation, le refus, la perte ou le parquage arrêtent la cadence. Rien n'est envoyé automatiquement.</p>
             </CardContent>
           </Card>
           <Card>

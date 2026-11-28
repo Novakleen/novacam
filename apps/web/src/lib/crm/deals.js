@@ -38,7 +38,10 @@ export function dealPayload(form) {
 /** Modification d'une transaction : mêmes champs, sans l'étape ni le pipeline (CA-TRA-2 : owner non vidable). */
 export function dealEditPatch(form) {
   const { stage, pipeline, ...rest } = dealPayload(form);
-  const patch = { ...rest, intervention_date: form.intervention_date || null, meeting_date: form.meeting_date || null };
+  const patch = {
+    ...rest, intervention_date: form.intervention_date || null, meeting_date: form.meeting_date || null,
+    cadence: ['standard', 'syndic'].includes(form.cadence) ? form.cadence : null, // vide = automatique
+  };
   const amount = trimOrNull(form.amount_ht);
   if (form.amount_editable) {
     patch.amount_ht = amount === null ? null : Number(String(amount).replace(',', '.'));

@@ -8,7 +8,8 @@ import { findContactDuplicates, isPhoneQuery, matchContact, phoneNeedle, searchT
 import { findCompanyDuplicates, matchCompany } from './companies.js';
 import { settingsFromRows } from './settings.js';
 import { isTtForbidden, maxFormulas, quoteDiscounts, storedQuoteAmount, validateDiscount } from './quotes.js';
-import { todayIso } from './tasks.js';
+import { addDays, todayIso } from './tasks.js';
+import { cadencePlan, cadenceTask, cadenceVars } from './messages.js';
 
 export const LIST_LIMIT = 500;
 export const DEAL_LIMIT = 2000;
@@ -54,6 +55,12 @@ function applyArchive(query, archived) {
   if (archived === 'all') return query;
   return query.is('archived_at', null);
 }
+
+const RESPONSE_RESULT = 'cadence arrêtée : réponse reçue';
+const responseActivity = (channel, note) => ({
+  kind: channel, body: String(note || '').trim(), origin: 'manual',
+  meta: { response_received: true, ...(channel === 'call' ? { direction: 'in', result: 'answered' } : {}) },
+});
 
 export function createSupabaseRecords() {
   const db = supabase;
@@ -211,6 +218,19 @@ export function createSupabaseRecords() {
     },
     createTask: async (payload) => unwrap(await db.from('crm_tasks').insert(payload).select().single()),
     updateTask: async (id, patch) => unwrap(await db.from('crm_tasks').update(patch).eq('id', id).select().single()),
+    listMessageTemplates: async () => unwrap(await db.from('crm_message_templates').select('*').order('category').order('name').order('language')),
+    createMessageTemplate: async (payload) => unwrap(await db.from('crm_message_templates').insert(payload).select().single()),
+    updateMessageTemplate: async (id, patch) => unwrap(await db.from('crm_message_templates').update(patch).eq('id', id).select().single()),
+    deleteMessageTemplate: async (id) => unwrap(await db.from('crm_message_templates').delete().eq('id', id)),
+    /** CA-TAC-4 « Réponse reçue » : contact réel journalisé, tâches de cadence à faire annulées. */
+    async responseReceived({ deal, channel, note }) {
+      const links = { deal_id: deal.id, contact_id: deal.contact_id };
+      const cancelled = unwrap(await db.from('crm_tasks').update({ status: 'cancelled', result: RESPONSE_RESULT })
+        .eq('deal_id', deal.id).eq('origin', 'cadence').eq('status', 'todo').select('id'));
+      await db.from('crm_activities').insert({ ...responseActivity(channel, note), ...links }).then(unwrap);
+      await logSystem({ event: 'cadence_stopped', channel, cancelled: cancelled.length }, links);
+      return cancelled.length;
+    },
 
     listViews: async (object) => unwrap(await db.from('crm_saved_views').select('*').eq('object', object).order('name')),
     saveView: async (view) => unwrap(await db.from('crm_saved_views').insert(view).select().single()),
@@ -249,6 +269,7 @@ export function createMemoryRecords(seed) {
     templates: [...(seed.templates || [])],
     templateVersions: [],
     products: [...(seed.products || [])],
+    messages: [...(seed.messageTemplates || [])],
   };
   let quoteCounter = (seed.quotes || []).length + 10;
   const userId = seed.userId;
@@ -316,6 +337,29 @@ export function createMemoryRecords(seed) {
     contact: t.contacts.find((c) => c.id === q.contact_id) || null,
     company: t.companies.find((c) => c.id === q.company_id) || null,
   });
+  const cancelCadence = (dealId, result) => {
+    const open = t.tasks.filter((task) => task.deal_id === dealId && task.origin === 'cadence' && task.status === 'todo');
+    for (const task of open) Object.assign(task, { status: 'cancelled', result: result ?? task.result ?? null });
+    return open.length;
+  };
+  const addCadenceTask = (q, step, due, cadence, cadenceStep, isExit) => {
+    const deal = t.deals.find((d) => d.id === q.deal_id) || {};
+    const contact = t.contacts.find((c) => c.id === (q.contact_id || deal.contact_id));
+    const vars = cadenceVars({ quote: q, deal, contact, owner: t.profiles.find((p) => p.id === deal.owner_id) });
+    insert('tasks', {
+      ...cadenceTask(step, { templates: t.messages, vars }), due_date: due, owner_id: deal.owner_id, status: 'todo', priority: 'normal', origin: 'cadence',
+      cadence, cadence_step: cadenceStep, is_exit: isExit, deal_id: q.deal_id, contact_id: q.contact_id || deal.contact_id, quote_id: q.id,
+    });
+  };
+  // Comme crm_quotes_cadence (aperçu dev).
+  const startCadence = (q) => {
+    const deal = t.deals.find((d) => d.id === q.deal_id) || {};
+    const contact = t.contacts.find((c) => c.id === (q.contact_id || deal.contact_id));
+    const plan = cadencePlan({ base: String(q.sent_at || nowIso()).slice(0, 10), deal, contact, quote: q, settings: seed.settings || {}, lists: t.lists });
+    cancelCadence(q.deal_id, 'cadence remplacée : nouvel envoi');
+    for (const s of plan.steps) addCadenceTask(q, s.step, s.due_date, plan.cadence, s.cadence_step, s.is_exit);
+    quoteLog(q, { event: 'cadence_started', cadence: plan.cadence, tasks: plan.steps.length, ask_meeting: plan.ask, exit_date: plan.exitDate });
+  };
   const QUOTE_NEXT = { brouillon: ['pret', 'envoye', 'remplace'], pret: ['brouillon', 'envoye', 'remplace'], envoye: ['accepte', 'refuse', 'expire', 'remplace'], expire: ['envoye', 'refuse', 'remplace'], refuse: ['remplace'] };
   const quoteLog = (q, meta) => logSystem({ number: q.number, ...meta }, { deal_id: q.deal_id, contact_id: q.contact_id, quote_id: q.id });
   // Mêmes règles que crm_quotes_guard / crm_quotes_lifecycle / crm_quotes_freeze (aperçu dev).
@@ -324,6 +368,11 @@ export function createMemoryRecords(seed) {
     const today = todayIso();
     const old = id ? { ...t.quotes.find((x) => x.id === id) } : null;
     const next = { ...(old || { status: 'brouillon', version: 1, formulas: [], vat_rate: 21, language: 'fr', variant: 'standard', clean_roof_guarantee: false }), ...patch };
+    // CA-DEV-20 (comme crm_quotes_send_checks).
+    if (old && !['brouillon', 'pret'].includes(old.status) && 'vat6_attestation' in patch && !!patch.vat6_attestation !== !!old.vat6_attestation) fail('crm_quote_frozen');
+    if (Number(next.vat_rate) !== 6) next.vat6_attestation = false;
+    if (!next.vat6_attestation) Object.assign(next, { vat6_attestation: false, vat6_attested_at: null, vat6_attested_by: null });
+    else if (!old?.vat6_attestation) Object.assign(next, { vat6_attested_at: nowIso(), vat6_attested_by: userId });
     if (old && !['brouillon', 'pret'].includes(old.status)) {
       for (const k of ['formulas', 'vat_rate', 'language', 'snapshot']) if (k in patch && JSON.stringify(patch[k]) !== JSON.stringify(old[k])) fail('crm_quote_frozen');
     }
@@ -347,6 +396,7 @@ export function createMemoryRecords(seed) {
       if (next.status === 'envoye') {
         if (!next.validity_date || next.validity_date < today) fail('crm_quote_expired');
         if (!next.snapshot || (next.snapshot.blockers || []).length) fail('crm_quote_send_blocked');
+        if (['brouillon', 'pret'].includes(old.status) && Number(next.vat_rate) === 6 && !next.vat6_attestation) fail('crm_quote_vat6_attestation');
         next.sent_at = next.sent_at || nowIso();
       }
       if (next.status === 'accepte') {
@@ -371,9 +421,8 @@ export function createMemoryRecords(seed) {
     }
     if (old && row.status !== old.status) {
       quoteLog(row, { event: 'quote_status', from: old.status, to: row.status });
-      if (['accepte', 'refuse'].includes(row.status)) {
-        for (const task of t.tasks) if (task.deal_id === row.deal_id && task.origin === 'cadence' && task.status === 'todo') task.status = 'cancelled';
-      }
+      if (['accepte', 'refuse'].includes(row.status)) cancelCadence(row.deal_id);
+      if (row.status === 'envoye' && ['brouillon', 'pret'].includes(old.status)) startCadence(row);
       const deal = t.deals.find((d) => d.id === row.deal_id);
       if (row.status === 'envoye' && deal?.stage === 'nouveau') applyDealUpdate(deal.id, { stage: 'devis_envoye' });
       if (row.status === 'accepte' && deal && ['nouveau', 'devis_envoye', 'decision'].includes(deal.stage)) applyDealUpdate(deal.id, { stage: 'signe' });
@@ -518,7 +567,32 @@ export function createMemoryRecords(seed) {
     updateProduct: async (id, patch) => update('products', id, patch),
     listTasks: async ({ dealId, contactId, dealIds = [] }) => t.tasks.filter((x) => (dealId ? x.deal_id === dealId : x.contact_id === contactId || dealIds.includes(x.deal_id))),
     createTask: async (payload) => insert('tasks', { status: 'todo', origin: 'manual', priority: 'normal', is_exit: false, ...payload }),
-    updateTask: async (id, patch) => update('tasks', id, patch),
+    updateTask: async (id, patch) => {
+      const old = { ...t.tasks.find((x) => x.id === id) };
+      const row = update('tasks', id, patch);
+      // CA-TAC-6 (comme crm_tasks_cadence_exit_done) : sortie faite, transaction ouverte → proposer la clôture.
+      const deal = t.deals.find((d) => d.id === row.deal_id);
+      const open = t.lists.find((l) => l.list === 'stage' && l.code === deal?.stage)?.meta?.family === 'open';
+      if (row.origin === 'cadence' && row.is_exit && row.status === 'done' && old.status !== 'done' && row.quote_id && open) {
+        const cfg = (seed.settings || {}).cadence_closing || { days: 7, type: 'call', title: 'Proposer la clôture : pas de réponse' };
+        addCadenceTask(t.quotes.find((q) => q.id === row.quote_id), cfg, addDays(todayIso(), Number(cfg.days) || 7), row.cadence, null, false);
+      }
+      return row;
+    },
+    listMessageTemplates: async () => [...t.messages],
+    createMessageTemplate: async (payload) => insert('messages', { active: true, ...payload }),
+    updateMessageTemplate: async (id, patch) => update('messages', id, patch),
+    async deleteMessageTemplate(id) {
+      t.messages = t.messages.filter((m) => m.id !== id);
+      for (const task of t.tasks) if (task.message_template_id === id) task.message_template_id = null; // le texte reste (CA-TAC-11)
+    },
+    async responseReceived({ deal, channel, note }) {
+      const links = { deal_id: deal.id, contact_id: deal.contact_id };
+      const cancelled = cancelCadence(deal.id, RESPONSE_RESULT);
+      insert('activities', { author_id: userId, occurred_at: nowIso(), pinned: false, edited_at: null, ...responseActivity(channel, note), ...links });
+      logSystem({ event: 'cadence_stopped', channel, cancelled }, links);
+      return cancelled;
+    },
     listViews: async (object) => t.views.filter((v) => v.object === object && (v.owner_id === userId || v.shared)),
     saveView: async (view) => insert('views', { owner_id: userId, ...view }),
     async deleteView(id) {

@@ -8,12 +8,13 @@ function unwrap({ data, error }) {
 
 /** Paramètres, listes de valeurs et profils (rôles) pour l'écran 16. */
 export async function loadCrmSettings() {
-  const [settingsRows, listRows, profiles] = await Promise.all([
+  const [settingsRows, listRows, profiles, messageTemplates] = await Promise.all([
     supabase.from('crm_settings').select('key, value').then(unwrap),
     supabase.from('crm_list_values').select('*').order('list').order('sort').then(unwrap),
     supabase.from('profiles').select('id, full_name, email, role').order('full_name').then(unwrap),
+    supabase.from('crm_message_templates').select('code, name, language, channel, active').not('code', 'is', null).order('name').then(unwrap),
   ]);
-  return { settings: settingsFromRows(settingsRows), lists: listRows || [], profiles: profiles || [] };
+  return { settings: settingsFromRows(settingsRows), lists: listRows || [], profiles: profiles || [], messageTemplates: messageTemplates || [] };
 }
 
 export async function saveCrmSettings(patch) {

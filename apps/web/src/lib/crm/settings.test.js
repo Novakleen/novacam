@@ -7,13 +7,22 @@ import {
   validateSyndicExit,
 } from './settings.js';
 
-const migration = fs.readFileSync(
-  new URL('../../../../../supabase/migrations/20261128130849_crm_lot1_foundation.sql', import.meta.url),
-  'utf8',
-);
+// Fichiers trouvés par suffixe : le préfixe de version change à l'application en prod.
+const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
+const read = (suffix) => fs.readFileSync(new URL(fs.readdirSync(dir).find((f) => f.endsWith(suffix)), dir), 'utf8');
+const migration = read('_crm_lot1_foundation.sql');
+const cadences = read('_crm_lot1_cadences.sql');
+const LATER_KEYS = ['cadence_closing', 'insurance_policy']; // ajoutés par 1.5
 
-test('CA-PAR-1: every § 11.1 parameter is seeded by the migration', () => {
-  for (const key of SETTING_KEYS) assert.match(migration, new RegExp(`\\('${key}',`), key);
+test('CA-PAR-1: every § 11.1 parameter is seeded by the migrations', () => {
+  for (const key of SETTING_KEYS) assert.match(LATER_KEYS.includes(key) ? cadences : migration, new RegExp(`\\('${key}',`), key);
+});
+
+test('1.5: syndic cadence prefilled, insurance policy seeded', () => {
+  assert.match(cadences, /"day": 7, "type": "email", "title": "Dossier bien reçu \? Questions avant la réunion"/);
+  assert.match(cadences, /"day": 21, "type": "call"/);
+  assert.match(cadences, /\('insurance_policy', '"011\.901\.262\.092"'\)/);
+  assert.doesNotMatch(cadences, /\d\s?€/);
 });
 
 test('CA-PAR-2: v2.2 initial values, only tolerance and gutter prices empty', () => {
@@ -28,7 +37,7 @@ test('CA-PAR-2: v2.2 initial values, only tolerance and gutter prices empty', ()
   assert.equal(seeded.payment_delay_days, 7);
   assert.deepEqual(seeded.deposit, { allowed: 'no', pct: null });
   assert.equal(seeded.third_formula.enabled, false);
-  assert.equal(Object.keys(seeded).length, SETTING_KEYS.length);
+  assert.equal(Object.keys(seeded).length, SETTING_KEYS.length - LATER_KEYS.length);
   // Déjà tranchés, préremplis et éditables.
   assert.deepEqual(seeded.cadence_standard.map((s) => s.day), [3, 8, 14]);
   assert.equal(seeded.dormant_days, 14);
@@ -84,9 +93,10 @@ test('validateCadenceSteps sorts steps and allows one exit step', () => {
 });
 
 test('CA-PAR-5: syndic exit « à confirmer » keeps no hidden value', () => {
-  assert.deepEqual(validateSyndicExit({ mode: PENDING, days: 7 }).exit, { mode: PENDING, days: null });
-  assert.deepEqual(validateSyndicExit({ mode: 'after_send', days: 30 }).exit, { mode: 'after_send', days: 30 });
+  assert.deepEqual(validateSyndicExit({ mode: PENDING, days: 7 }).exit, { mode: PENDING, days: null, type: 'email', title: '' });
+  assert.deepEqual(validateSyndicExit({ mode: 'after_send', days: 30, title: 'Sortie', template: 'sortie' }).exit, { mode: 'after_send', days: 30, type: 'email', title: 'Sortie', template: 'sortie' });
   assert.ok(validateSyndicExit({ mode: 'before_meeting', days: null }).errors.length);
+  assert.equal(validateSyndicExit({ mode: 'before_meeting', days: 7, title: ' ' }).exit.title, 'Message de sortie');
 });
 
 test('discount tiers keep tier 0 and increasing caps', () => {
@@ -113,6 +123,16 @@ test('roles map onto existing profiles (no account created)', () => {
 test('normalizeSettingsDraft: seeded values round-trip without changes', () => {
   const seeded = {};
   for (const [, key, value] of migration.slice(migration.indexOf('insert into public.crm_settings')).matchAll(/\('([a-z_]+)', '([^']*)'\)/g)) seeded[key] = JSON.parse(value);
+  // État après 1.5 : cadences préremplies, nouveaux paramètres.
+  const seed = (re) => JSON.parse(cadences.match(re)[1]);
+  seeded.cadence_standard = seed(/set value = \$seed\$(.*?)\$seed\$::jsonb\s+where key = 'cadence_standard'/s);
+  seeded.cadence_syndic = {
+    steps: seed(/'steps', \$seed\$(.*?)\$seed\$/s),
+    exit: { ...seed(/'exit', \$seed\$(.*?)\$seed\$/s), ...seeded.cadence_syndic.exit },
+    no_meeting: seed(/'no_meeting', coalesce\(value->'no_meeting', \$seed\$(.*?)\$seed\$/s),
+  };
+  seeded.cadence_closing = seed(/'cadence_closing', \$seed\$(.*?)\$seed\$/s);
+  Object.assign(seeded, { insurance_policy: '011.901.262.092' });
   const { values, errors } = normalizeSettingsDraft(seeded);
   assert.deepEqual(errors, {});
   assert.deepEqual(changedSettings(seeded, values), {});
@@ -133,7 +153,26 @@ test('normalizeSettingsDraft: parses text inputs and reports errors per key', ()
   assert.equal(values.gutter_price_high, 6.6);
   assert.ok(errors.dormant_days);
   assert.ok(errors.third_formula);
-  assert.deepEqual(values.cadence_syndic.exit, { mode: 'after_send', days: 30 });
+  assert.deepEqual(values.cadence_syndic.exit, { mode: 'after_send', days: 30, type: 'email', title: 'Message de sortie' });
   assert.deepEqual(values.out_of_zone.countries, ['BE', 'NL']);
   assert.deepEqual(values.discount_tiers.map((t) => t.max_pct), [0, 5]);
+});
+
+test('1.5: cadence settings keep templates, no-meeting task and closing; insurance trimmed', () => {
+  const draft = {
+    pricing_mode: 'ferme', deposit: { allowed: 'no' }, discount_tiers: [{ label: 'Bonus', max_pct: 0 }],
+    cadence_standard: [{ day: 3, type: 'email', title: 'R1', template: 'relance_j3' }],
+    cadence_syndic: { steps: [{ day: 7, type: 'email', title: 'S1', template: 'syndic_dossier' }], exit: { mode: 'before_meeting', days: 7, type: 'email', title: 'Sortie', template: 'sortie' }, no_meeting: { day: 0, type: 'email', title: 'Date ?', template: 'date_reunion' } },
+    cadence_closing: { days: 7, type: 'call', title: 'Clôture ?' },
+    insurance_policy: '  ',
+  };
+  const { values, errors } = normalizeSettingsDraft(draft);
+  assert.deepEqual(errors, {});
+  assert.equal(values.cadence_standard[0].template, 'relance_j3');
+  assert.equal(values.cadence_syndic.steps[0].template, 'syndic_dossier');
+  assert.equal(values.cadence_syndic.exit.template, 'sortie');
+  assert.deepEqual(values.cadence_syndic.no_meeting, { day: 0, type: 'email', title: 'Date ?', template: 'date_reunion' });
+  assert.deepEqual(values.cadence_closing, { days: 7, type: 'call', title: 'Clôture ?' });
+  assert.equal(values.insurance_policy, null);
+  assert.ok(normalizeSettingsDraft({ ...draft, cadence_closing: { days: -1, title: 'x' } }).errors.cadence_closing);
 });

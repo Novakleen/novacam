@@ -47,7 +47,7 @@ export const VARIABLES = [
   'montant_htva', 'montant_tva', 'montant_tvac', 'taux_tva', 'validite', 'validite_motif', 'conditions.paiement',
   'delai_paiement', 'acompte', 'clause_tolerance', 'surface_m2', 'support', 'nom_offre', 'gouttieres_m', 'duree',
   'garantie_24m', 'garantie_24m_inclus', 'garantie_toit_propre', 'bonus', 'assurance.police', 'references', 'phrase_acceptation',
-  'tolerance_pct', 'acompte_pct',
+  'tolerance_pct', 'acompte_pct', 'facturation', 'mode_prix',
 ];
 const FORMULA_VAR = /^formule\[(\d)\]\.(nom|prix_htva|prix_tva|prix_tvac|prix_m2)$/;
 const VAR_RE = /\{\{\s*([^{}]+?)\s*\}\}/g;
@@ -259,9 +259,10 @@ const fmtDate = (iso, lang) => {
 };
 export const money = (n, lang = 'fr') => new Intl.NumberFormat({ fr: 'fr-BE', nl: 'nl-BE', en: 'en-GB' }[lang] || 'fr-BE', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 
+// Un élément « à confirmer » masqué ne s'imprime pas, même lu via une variable.
 const itemText = (template, blockKey, itemKey, lang) => {
   const item = (template?.blocks || []).find((b) => b.key === blockKey)?.items?.find((i) => i.key === itemKey);
-  return item ? txt(item.text, lang) : '';
+  return item && !(item.to_confirm && item.hide_unconfirmed) ? txt(item.text, lang) : '';
 };
 
 /**
@@ -304,7 +305,11 @@ export function quoteVariables({ quote, deal = {}, contact = {}, company = null,
     formules: (quote.formulas || []).map((f, i) => ({ nom: f.name, prix_htva: money(totals[i].ht, lang), prix_tva: money(totals[i].tva, lang), prix_tvac: money(totals[i].ttc, lang), prix_m2: totals[i].per_m2 !== null ? money(totals[i].per_m2, lang) : '' })),
   };
   base.acompte = substitute(depText, base);
-  base.clause_tolerance = tol ? substitute(itemText(template, 'conditions', 'tolerance', lang), base) : '';
+  // Bloc 14 piloté par le mode de prix : prix ferme (avec tolérance) ou m² réellement exécutés.
+  const mode = settings.pricing_mode;
+  base.facturation = itemText(template, 'conditions', 'invoice', lang);
+  base.mode_prix = mode === 'ferme' || mode === 'execute' ? itemText(template, 'conditions', `pricing_${mode}`, lang) : '';
+  base.clause_tolerance = tol && mode === 'ferme' ? substitute(itemText(template, 'conditions', 'tolerance', lang), base) : '';
   // Le texte du bloc 14 peut utiliser les variables ci-dessus ; les autres blocs lisent son rendu.
   base['conditions.paiement'] = substitute(itemText(template, 'conditions', 'payment', lang), base).replace(/\s+/g, ' ').trim();
   base.garantie_24m = substitute(itemText(template, 'guarantee', 'g24', lang), base);
@@ -315,10 +320,17 @@ export function quoteVariables({ quote, deal = {}, contact = {}, company = null,
   return { vars: base, totals, main };
 }
 
+// CA-DEV-20 : TVA 6 % → attestation « logement de plus de 10 ans » obligatoire avant l'envoi.
+export const VAT6_LABEL = 'Logement de plus de 10 ans, attestation du client reçue';
+export const VAT6_BLOCKER = 'TVA 6 % : cochez « logement de plus de 10 ans, attestation du client reçue »';
+export const vat6Missing = (quote) => Number(quote?.vat_rate) === 6 && !quote?.vat6_attestation;
+
 /** Un élément est imprimé ? (bloc actif, condition remplie, élément non masqué). */
-function itemPrinted(item, quote) {
+const VARIABLE_ONLY = ['deposit_yes', 'deposit_no', 'tolerance', 'invoice', 'pricing_ferme', 'pricing_execute'];
+function itemPrinted(item, quote, settings = {}) {
   if (item.condition === 'clean_roof' && !quote.clean_roof_guarantee) return false;
-  if (item.condition === 'deposit_yes' || item.condition === 'deposit_no' || item.condition === 'tolerance') return false; // lus via variables
+  if (item.condition === 'insurance' && !String(settings.insurance_policy || '').trim()) return false; // n° de police vide
+  if (VARIABLE_ONLY.includes(item.condition)) return false; // lus via variables
   if (item.to_confirm && item.hide_unconfirmed) return false; // « à confirmer », non imprimé tant que non validé
   return true;
 }
@@ -346,7 +358,7 @@ export function renderQuote(ctx) {
     if (block.key === 'faq' && quote.variant !== 'syndic') continue;
     const items = [];
     for (const item of block.items || []) {
-      if (!itemPrinted(item, quote)) continue;
+      if (!itemPrinted(item, quote, settings)) continue;
       const label = item.label || item.key;
       if (item.to_confirm) blockers.push(`Bloc ${def.num} « ${label} » est « À confirmer »`);
       for (const field of ['title', 'text']) {
@@ -373,6 +385,7 @@ export function renderQuote(ctx) {
     });
   });
   for (const e of contentErrors(quote, { settings, pricePhrase: ctx.deal?.price_phrase, bonusText: vars.bonus })) blockers.push(e);
+  if (vat6Missing(quote)) blockers.push(VAT6_BLOCKER);
   const lines = (quote.formulas || []).map((f, fi) => ({
     name: f.name,
     recommended: !!f.recommended,

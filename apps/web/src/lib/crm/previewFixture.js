@@ -3,10 +3,11 @@
 import { quoteSnapshot, renderQuote, storedQuoteAmount } from './quotes.js';
 
 // Fichiers trouvés par motif : le préfixe de version peut changer à l'application en prod.
-const MIGRATIONS = import.meta.glob('../../../../../supabase/migrations/*_crm_lot1_{foundation,quotes}.sql', { query: '?raw', import: 'default', eager: true });
+const MIGRATIONS = import.meta.glob('../../../../../supabase/migrations/*_crm_lot1_{foundation,quotes,cadences}.sql', { query: '?raw', import: 'default', eager: true });
 const migration = (suffix) => Object.entries(MIGRATIONS).find(([path]) => path.endsWith(suffix))?.[1] || '';
 const migrationSql = migration('_crm_lot1_foundation.sql');
 const quotesSql = migration('_crm_lot1_quotes.sql');
+const cadencesSql = migration('_crm_lot1_cadences.sql');
 
 const settingsSql = migrationSql.slice(migrationSql.indexOf('insert into public.crm_settings'));
 const listsSql = migrationSql.slice(
@@ -16,6 +17,21 @@ const listsSql = migrationSql.slice(
 
 const settings = {};
 for (const [, key, value] of settingsSql.matchAll(/\('([a-z_]+)', '([^']*)'\)/g)) settings[key] = JSON.parse(value);
+// Sous-lot 1.5 : cadences préremplies, nouveaux paramètres, modèles de messages.
+const seed15 = (re) => {
+  const m = cadencesSql.match(re);
+  return m ? JSON.parse(m[1]) : undefined;
+};
+settings.cadence_standard = seed15(/set value = \$seed\$(.*?)\$seed\$::jsonb\s+where key = 'cadence_standard'/s) || settings.cadence_standard;
+settings.cadence_syndic = {
+  ...settings.cadence_syndic,
+  steps: seed15(/'steps', \$seed\$(.*?)\$seed\$/s) || [],
+  exit: { ...seed15(/'exit', \$seed\$(.*?)\$seed\$/s), ...settings.cadence_syndic?.exit },
+  no_meeting: seed15(/'no_meeting', coalesce\(value->'no_meeting', \$seed\$(.*?)\$seed\$/s),
+};
+settings.cadence_closing = seed15(/'cadence_closing', \$seed\$(.*?)\$seed\$/s);
+for (const [, key, value] of cadencesSql.matchAll(/\('(insurance_policy)', '([^']*)'\)/g)) settings[key] = JSON.parse(value);
+const messageTemplates = (seed15(/jsonb_to_recordset\(\$seed\$(.*?)\$seed\$/s) || []).map((m) => ({ id: `msg-${m.code}-${m.language}`, active: true, ...m }));
 
 const lists = [];
 const listPattern = /\('([a-z_]+)', '([A-Za-z0-9_]+)', '([^']*)', (\d+), (true|false), '([^']*)'\)/g;
@@ -33,10 +49,16 @@ const templates = [];
 for (const [, name, variant, blocks] of quotesSql.matchAll(/select '([^']+)', '(standard|syndic)', \$seed\$(.*?)\$seed\$::jsonb/gs)) {
   templates.push({ id: `tpl-${variant}`, name, variant, blocks: JSON.parse(blocks), version: 1, active: true });
 }
+// 1.5 : nouvelle version des modèles (textes validés, bloc 14 selon le mode de prix).
+for (const [, blocks, variant] of cadencesSql.matchAll(/set blocks = \$seed\$(.*?)\$seed\$::jsonb\s+where variant = '(standard|syndic)'/gs)) {
+  const tpl = templates.find((x) => x.variant === variant);
+  if (tpl) Object.assign(tpl, { blocks: JSON.parse(blocks), version: 2 });
+}
 
 export const PREVIEW_CRM_SETTINGS = {
   settings,
   lists,
+  messageTemplates,
   profiles: [
     { id: 'p1', full_name: 'Admin Démo', email: 'admin@example.test', role: 'Admin' },
     { id: 'p2', full_name: 'Commercial Démo', email: 'commercial@example.test', role: 'Manager' },
@@ -77,7 +99,7 @@ const quote = (id, number, dealRow, contactRow, extra) => {
   const tpl = templates.find((x) => x.variant === (extra.variant || 'standard')) || templates[0];
   const q = {
     id, number, deal_id: dealRow.id, contact_id: contactRow.id, company_id: dealRow.company_id || null, owner_id: 'p1', title: dealRow.name, language: contactRow.language,
-    template_id: tpl?.id ?? null, template_version: 1, variant: 'standard', vat_rate: 6, validity_reason: '', clean_roof_guarantee: true, version: 1,
+    template_id: tpl?.id ?? null, template_version: tpl?.version ?? 1, variant: 'standard', vat_rate: 6, vat6_attestation: true, validity_reason: '', clean_roof_guarantee: true, version: 1,
     previous_quote_id: null, internal_note: null, created_at: daysAgo(6), ...extra,
   };
   q.amount_ht = storedQuoteAmount(q);
@@ -129,6 +151,7 @@ export const PREVIEW_CRM_RECORDS = {
   ],
   settings: PREVIEW_CRM_SETTINGS.settings,
   templates,
+  messageTemplates,
   products,
   deals: [
     deal('d1', 'Résidence Démo – Av. Exemple 5 – 420 m²', 'c2', 'decision', { company_id: 'e1', amount_ht: 3800, amount_origin: 'manual', segment: 'b2b', meeting_date: dayIso(60), surface_m2: 420, created: 12, contact: 3 }),

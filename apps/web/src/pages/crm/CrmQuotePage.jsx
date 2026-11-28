@@ -20,13 +20,13 @@ import { contactDisplayName } from '@/lib/crm/contacts';
 import { shortDate } from '@/lib/crm/format';
 import { crmErrorMessage } from '@/lib/crm/pipeline';
 import {
-  EDITABLE_STATUSES, LANGS, QUOTE_STATUS_TONE, UNIT_LABEL, VAT_RATES, blockDef, contentErrors, duplicatePayload, emptyFormula, formulaTotals,
+  EDITABLE_STATUSES, LANGS, QUOTE_STATUS_TONE, UNIT_LABEL, VAT6_LABEL, VAT_RATES, blockDef, contentErrors, duplicatePayload, emptyFormula, formulaTotals,
   freeLine, lineFromProduct, lineTotals, maxFormulas, money, nextVersionPayload, quoteAmount, renderQuote, translationStatus, trancheQty, validateDiscount,
 } from '@/lib/crm/quotes';
 import { todayIso } from '@/lib/crm/tasks';
 
-const EDIT_FIELDS = ['title', 'language', 'template_id', 'template_version', 'variant', 'vat_rate', 'validity_date', 'validity_reason', 'clean_roof_guarantee', 'owner_id', 'internal_note', 'formulas'];
-const pick = (q) => Object.fromEntries(EDIT_FIELDS.map((k) => [k, q[k] ?? (k === 'formulas' ? [] : k === 'clean_roof_guarantee' ? false : null)]));
+const EDIT_FIELDS = ['title', 'language', 'template_id', 'template_version', 'variant', 'vat_rate', 'validity_date', 'validity_reason', 'clean_roof_guarantee', 'owner_id', 'internal_note', 'formulas', 'vat6_attestation'];
+const pick = (q) => Object.fromEntries(EDIT_FIELDS.map((k) => [k, q[k] ?? (k === 'formulas' ? [] : ['clean_roof_guarantee', 'vat6_attestation'].includes(k) ? false : null)]));
 const numOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(String(v).replace(',', '.')));
 
 /** Remise par palier (CA-TAC-7 / CA-DEV-14) ; la phrase de prix est notée sur la transaction. */
@@ -281,7 +281,7 @@ const CrmQuotePage = () => {
       setBlockedSend(blockers);
       return;
     }
-    const row = await run(() => crm.records.updateQuote(quote.id, { ...patchToSave(), ...patch }), 'Devis marqué « Envoyé » : contenu et PDF figés');
+    const row = await run(() => crm.records.updateQuote(quote.id, { ...patchToSave(), ...patch }), 'Devis marqué « Envoyé » : contenu et PDF figés, relances de cadence créées');
     if (row) await reload();
   };
   const setStatus = async (status, text) => {
@@ -353,6 +353,16 @@ const CrmQuotePage = () => {
             <FormField id="q-owner" label="Signataire (owner)">
               <ListSelect id="q-owner" value={draft.owner_id || ''} onChange={editable ? set('owner_id') : () => {}} options={crm.owners} />
             </FormField>
+            {Number(draft.vat_rate) === 6 && (
+              <div className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 md:col-span-2" data-testid="vat6">
+                <p>TVA 6 % : uniquement pour un logement de plus de 10 ans, sur attestation signée du client. Sinon 21 %.</p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Checkbox id="q-vat6" disabled={!editable} checked={!!draft.vat6_attestation} onCheckedChange={(v) => set('vat6_attestation')(!!v)} />
+                  <Label htmlFor="q-vat6" className="text-xs font-medium">{VAT6_LABEL} <span className="text-destructive">*</span></Label>
+                </div>
+                {quote.vat6_attested_at && <p className="mt-1 text-muted-foreground">Enregistrée le {shortDate(quote.vat6_attested_at)}{quote.vat6_attested_by ? ` par ${crm.profileName(quote.vat6_attested_by)}` : ''}.</p>}
+              </div>
+            )}
             <div className="flex items-end gap-2 pb-2">
               <Checkbox id="q-clean-roof" disabled={!editable} checked={!!draft.clean_roof_guarantee} onCheckedChange={(v) => set('clean_roof_guarantee')(!!v)} />
               <Label htmlFor="q-clean-roof" className="text-sm">Garantie « toit propre » sur ce devis</Label>

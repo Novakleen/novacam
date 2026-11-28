@@ -18,6 +18,7 @@ Aucun nouvel écran ne doit y écrire.
 | 1.2 Contacts et entreprises | v1.28.0 | `supabase/migrations/20261128132946_crm_lot1_contacts.sql` |
 | 1.3 Transactions et pipeline | v1.29.0 | `supabase/migrations/20261128135034_crm_lot1_deals.sql` |
 | 1.4 Devis | v1.30.0 | `supabase/migrations/20261128143146_crm_lot1_quotes.sql` |
+| 1.5 Cadences et modèles de messages (+ compléments 1.4) | v1.31.0 | `supabase/migrations/20261128160000_crm_lot1_cadences.sql` |
 
 La migration 1.2 est additive : vues enregistrées (`crm_saved_views`), fusion de contacts
 (`crm_merge_contacts`, fonction en droits de l'appelant, RLS appliquée) et verrou de
@@ -55,6 +56,33 @@ copropriété) en FR/NL/EN. Règles serveur :
   arrêtée ; prolongation = nouvelle date + motif, tracée (un devis expiré prolongé redevient
   « envoyé »).
 
+La migration 1.5 est additive : colonnes `crm_message_templates.code` / `category`,
+`crm_quotes.vat6_attestation` / `vat6_attested_at` / `vat6_attested_by`, triggers
+`crm_quotes_cadence` (AFTER), `crm_tasks_cadence_exit_done` (AFTER), `crm_quotes_send_checks`
+(BEFORE), 10 modèles de messages × FR/NL/EN, étapes des cadences préremplies, paramètres
+`cadence_closing` et `insurance_policy`. Règles serveur :
+
+- devis brouillon/prêt → envoyé : la cadence démarre (tâches avec texte figé dans la langue du
+  contact, owner de la transaction). Cadence = choix manuel de la transaction, sinon Syndic si le
+  contact est syndic / ACP ou si le devis atteint `syndic_threshold_ht`, sinon Standard
+  (J+3 e-mail, J+8 appel, J+14 sortie). Syndic : J+7 e-mail, J+21 appel, sortie J−7 avant la
+  réunion du conseil ; une étape postérieure à la sortie n'est pas créée ; sans date de réunion :
+  Standard + « Demander la date de réunion ». Un nouvel envoi remplace la cadence en cours ;
+- arrêt : acceptation, refus, perte, parquage, « Réponse reçue » (fiche transaction) ; sortie
+  faite et transaction ouverte → « Proposer la clôture : pas de réponse » (aucune clôture auto) ;
+- un modèle modifié ou supprimé ne change pas les tâches déjà créées (CA-TAC-11) ;
+- CA-DEV-13 : le numéro est toujours attribué par le serveur (hors import) ;
+- CA-DEV-20 : TVA 6 % → case « logement de plus de 10 ans, attestation du client reçue »
+  obligatoire avant l'envoi, enregistrée (qui, quand) et figée après l'envoi ;
+- modèles de devis v2 (si jamais modifiés) : textes validés par Remy le 28/11 (« toit propre »,
+  facturation à la validation, assurance AXA Talensia, FAQ TVA et conseil), bloc 14 selon
+  `pricing_mode`. Restent « à confirmer » et non imprimés, sans bloquer l'envoi : le contenu de
+  la garantie 24 mois (la mention reste), les références clients, annulation / approbation
+  technique / méthode ;
+- `crm_quotes` : TRUNCATE / TRIGGER / REFERENCES retirés à anon et authenticated ;
+- pg_cron activé : `crm_quotes_expire_due` chaque jour à 23:15 UTC (00:15 à Bruxelles en hiver,
+  01:15 en été), planification idempotente.
+
 Aucun envoi de devis par e-mail : le PDF est imprimé depuis le navigateur (A4), l'instantané
 JSON du devis envoyé fait foi.
 
@@ -79,5 +107,13 @@ JSON du devis envoyé fait foi.
 - `/crm/modeles` : modèles de devis par blocs avec historique des versions (écran 12) et catalogue produits (prix saisis par l'admin) ; lecture seule hors admin
 - Le dossier syndic une page (écran 11, CA-DEV-12) est reporté au sous-lot 1.6.
 - Aperçu dev : `/dev/crm/devis`, `/dev/crm/modeles` (`?as=p2` : vue commercial).
+
+## Écrans 1.5
+
+- `/crm/modeles?onglet=messages` : modèles de messages (écran 13) — filtres canal, langue, catégorie ; éditeur FR/NL/EN avec variables et nombre de SMS ; « Utilisé par » lu dans les cadences ; lecture seule hors admin
+- Fiche transaction : tâches de cadence avec message préparé à copier (aucun envoi), bouton « Réponse reçue », cadence choisie (Automatique / Standard / Syndic) dans « Modifier »
+- Éditeur de devis : avertissement et case obligatoire à 6 % de TVA
+- Paramètres › Cadences de relance : modèle de chaque étape, sortie et « sans date de réunion » Syndic, proposition de clôture ; Paramètres › Offre : n° de police RC
+- Aperçu dev : `/dev/crm/modeles?onglet=messages`.
 
 Voir aussi `hubspot-mapping.md`.

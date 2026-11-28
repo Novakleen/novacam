@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Pencil, RotateCcw } from 'lucide-react';
+import { ChevronRight, MessageCircleReply, Pencil, RotateCcw } from 'lucide-react';
 import CrmShell from '@/components/crm/CrmShell';
 import { useCrm } from '@/components/crm/CrmContext';
 import { useToast } from '@/components/ui/use-toast';
 import DealCreateDialog from '@/components/crm/DealCreateDialog';
 import { InfoCard, InfoRow, QuotesTable, StageBadge } from '@/components/crm/RecordParts';
 import { LossDialog, useStageMover } from '@/components/crm/StageDialogs';
+import ResponseReceivedDialog from '@/components/crm/ResponseReceivedDialog';
 import TaskPanel from '@/components/crm/TaskPanel';
 import Timeline from '@/components/crm/Timeline';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ const CrmDealPage = () => {
   const [activities, setActivities] = useState([]);
   const [tasksKey, setTasksKey] = useState(0);
   const [nextTask, setNextTask] = useState(null);
+  const [openCadence, setOpenCadence] = useState(0);
   const [dialog, setDialog] = useState(null);
 
   const load = useCallback(async () => {
@@ -39,6 +41,7 @@ const CrmDealPage = () => {
       setDeal(d);
       setQuotes(qs);
       setActivities(acts);
+      setOpenCadence(tasks.filter((t) => t.origin === 'cadence' && t.status === 'todo').length);
       setNextTask(tasks.filter((t) => t.status === 'todo').sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0] || null);
       setTasksKey((k) => k + 1);
     } catch (error) {
@@ -102,6 +105,9 @@ const CrmDealPage = () => {
               </div>
             </div>
             <div className="ml-auto flex flex-wrap gap-2">
+              {openCadence > 0 && (
+                <Button size="sm" onClick={() => setDialog('response')}><MessageCircleReply className="mr-1.5 h-4 w-4" />Réponse reçue</Button>
+              )}
               <Button variant="outline" size="sm" onClick={() => setDialog('edit')}><Pencil className="mr-1.5 h-4 w-4" />Modifier</Button>
               {family === 'lost' ? (
                 <>
@@ -170,6 +176,8 @@ const CrmDealPage = () => {
             <InfoRow label="Surface" value={[deal.surface_m2 ? `${Number(deal.surface_m2)} m²` : null, deal.roof_support ? `support : ${deal.roof_support}` : null].filter(Boolean).join(' · ')} />
             <InfoRow label="Services" value={(deal.services || []).join(' · ')} />
             <InfoRow label="Date d’intervention" value={shortDate(deal.intervention_date)} />
+            <InfoRow label="Cadence de relance" value={deal.cadence ? `${deal.cadence === 'syndic' ? 'Syndic' : 'Standard'} (choisie)` : 'Automatique (Syndic si syndic / ACP ou au-delà du seuil)'} />
+            <InfoRow label="Réunion du conseil" value={shortDate(deal.meeting_date)} />
             <InfoRow label="Chantier (photos)" value="— non lié (lien chantier : lot planning)" />
           </InfoCard>
           <InfoCard title="Santé de la transaction">
@@ -200,6 +208,7 @@ const CrmDealPage = () => {
 
       {dialogs}
       <LossDialog deal={deal} edit open={dialog === 'loss-edit'} onOpenChange={(o) => setDialog(o ? 'loss-edit' : null)} onDone={load} />
+      <ResponseReceivedDialog deal={deal} open={dialog === 'response'} onOpenChange={(o) => setDialog(o ? 'response' : null)} onDone={load} />
       <DealCreateDialog open={dialog === 'edit'} onOpenChange={(o) => setDialog(o ? 'edit' : null)} deal={deal} onSaved={load} />
     </CrmShell>
   );

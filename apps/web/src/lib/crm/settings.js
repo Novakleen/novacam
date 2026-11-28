@@ -69,6 +69,8 @@ export const SETTING_KEYS = [
   'dormant_days',
   'ready_unsent_hours',
   'won_stale_days',
+  'cadence_closing',
+  'insurance_policy',
 ];
 
 export function settingsFromRows(rows = []) {
@@ -119,11 +121,26 @@ export function validateCadenceSteps(steps) {
   return { errors, steps: sorted };
 }
 
+const stepText = (step = {}) => ({
+  type: TASK_TYPES.some((t) => t.value === step.type) ? step.type : 'email',
+  title: String(step.title || '').trim(),
+  ...(step.template ? { template: step.template } : {}),
+});
+
 /** Sortie de la cadence Syndic : mode à confirmer → aucune tâche de sortie (CA-PAR-5). */
 export function validateSyndicExit(exit) {
-  if (!exit || isPending(exit.mode)) return { errors: [], exit: { mode: PENDING, days: null } };
+  const text = stepText(exit);
+  if (!exit || isPending(exit.mode)) return { errors: [], exit: { mode: PENDING, days: null, ...text } };
   if (!Number.isInteger(exit.days) || exit.days < 0) return { errors: ['Nombre de jours entier attendu'] };
-  return { errors: [], exit: { mode: exit.mode, days: exit.days } };
+  return { errors: [], exit: { mode: exit.mode, days: exit.days, ...text, title: text.title || 'Message de sortie' } };
+}
+
+/** Tâche unique (sans date de réunion, proposition de clôture) : délai entier ≥ 0, titre obligatoire. */
+export function validateSingleTask(task, dayKey = 'day') {
+  const text = stepText(task);
+  if (!Number.isInteger(task?.[dayKey]) || task[dayKey] < 0) return { errors: ['Délai en jours entier attendu'] };
+  if (!text.title) return { errors: ['Titre obligatoire'] };
+  return { errors: [], task: { [dayKey]: task[dayKey], ...text } };
 }
 
 /** Paliers de remise : le palier 0 (bonus sans baisse) existe toujours ; % croissants. */
@@ -214,13 +231,21 @@ export function normalizeSettingsDraft(draft) {
   if (standard.errors.length) errors.cadence_standard = standard.errors.join(' · ');
   else values.cadence_standard = standard.steps;
 
-  const syndicSteps = validateCadenceSteps((draft.cadence_syndic?.steps || []).map((s) => ({ ...s, exit: false })));
+  const syndicSteps = validateCadenceSteps((draft.cadence_syndic?.steps || []).map(({ exit: _exit, ...s }) => s)); // la sortie Syndic est réglée à part
   const syndicExit = validateSyndicExit(draft.cadence_syndic?.exit);
-  if (syndicSteps.errors.length || syndicExit.errors.length) {
-    errors.cadence_syndic = [...syndicSteps.errors, ...syndicExit.errors].join(' · ');
+  const noMeeting = draft.cadence_syndic?.no_meeting ? validateSingleTask(draft.cadence_syndic.no_meeting) : { errors: [] };
+  if (syndicSteps.errors.length || syndicExit.errors.length || noMeeting.errors.length) {
+    errors.cadence_syndic = [...syndicSteps.errors, ...syndicExit.errors, ...noMeeting.errors].join(' · ');
   } else {
-    values.cadence_syndic = { steps: syndicSteps.steps, exit: syndicExit.exit };
+    values.cadence_syndic = { steps: syndicSteps.steps, exit: syndicExit.exit, ...(noMeeting.task ? { no_meeting: noMeeting.task } : {}) };
   }
+  if (draft.cadence_closing) {
+    const closing = validateSingleTask(draft.cadence_closing, 'days');
+    if (closing.errors.length) errors.cadence_closing = closing.errors.join(' · ');
+    else values.cadence_closing = closing.task;
+  }
+
+  values.insurance_policy = String(draft.insurance_policy ?? '').trim() || null;
 
   values.tt_proposal = {
     moment: draft.tt_proposal?.moment || PENDING,
@@ -248,11 +273,16 @@ export function normalizeSettingsDraft(draft) {
   return { values, errors };
 }
 
+// jsonb ne garde pas l'ordre des clés : on compare sans en tenir compte.
+const stable = (v) => (Array.isArray(v) ? v.map(stable)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])])) : v);
+const same = (a, b) => JSON.stringify(stable(a ?? null)) === JSON.stringify(stable(b ?? null));
+
 /** Clés dont la valeur a changé (CA-PAR-3 : on n'écrit que ce qui change). */
 export function changedSettings(before, after) {
   const patch = {};
   for (const [key, value] of Object.entries(after)) {
-    if (JSON.stringify(before?.[key] ?? null) !== JSON.stringify(value ?? null)) patch[key] = value;
+    if (!same(before?.[key], value)) patch[key] = value;
   }
   return patch;
 }

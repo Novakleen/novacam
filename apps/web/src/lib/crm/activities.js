@@ -114,6 +114,13 @@ export function systemEventText(activity, stageLabel = (s) => s, lossLabel = (s)
     const amount = meta.amount ? ` · ${Number(meta.amount).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} € HTVA` : '';
     return `Remise devis ${meta.number || ''} : palier ${meta.tier}, ${meta.pct} %, ${where} · contrepartie : ${meta.counterpart || '—'}${amount}`;
   }
+  if (meta.event === 'cadence_started') {
+    const cad = meta.cadence === 'syndic' ? 'Syndic' : 'Standard';
+    const ask = meta.ask_meeting ? ' · date de réunion à demander' : '';
+    const exit = meta.exit_date ? ` · sortie le ${frDate(meta.exit_date)}` : '';
+    return `Cadence ${cad} démarrée (devis ${meta.number || ''}) : ${meta.tasks} tâche${meta.tasks > 1 ? 's' : ''}${exit}${ask}`;
+  }
+  if (meta.event === 'cadence_stopped') return `Cadence arrêtée : réponse reçue (${kindLabel(meta.channel)}) · ${meta.cancelled} tâche${meta.cancelled > 1 ? 's' : ''} annulée${meta.cancelled > 1 ? 's' : ''}`;
   if (meta.event === 'archived') return 'Archivé';
   if (meta.event === 'unarchived') return 'Désarchivé';
   return meta.event || 'Événement';
